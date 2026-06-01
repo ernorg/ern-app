@@ -1,0 +1,33 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+
+development:
+  primary:
+    <<: *default
+    url: <%= ENV["DATABASE_URL"] %>
+  queue:
+    <<: *default
+    url: <%= ENV["DATABASE_URL"] %>
+    migrations_paths: db/queue_migrate
+
+test:
+  primary:
+    <<: *default
+    url: <%= ENV.fetch("DATABASE_URL_TEST") { ENV["DATABASE_URL"]&.sub(/\/[^\/]+$/, "/ern_test") } %>
+  queue:
+    <<: *default
+    url: <%= ENV.fetch("DATABASE_URL_TEST") { ENV["DATABASE_URL"]&.sub(/\/[^\/]+$/, "/ern_test_queue") } %>
+    migrations_paths: db/queue_migrate
+
+production:
+  primary:
+    <<: *default
+    url: <%= ENV["DATABASE_URL"] %>
+  queue:
+    <<: *default
+    url: <%= ENV["DATABASE_URL"] %>
+    migrations_paths: db/queue_migrate
+

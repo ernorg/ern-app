@@ -1,0 +1,15 @@
+{
+	"short_name": "Tools",
+	"name": "Tools",
+	"icons": [
+		{
+			"src": "favicon.svg",
+			"sizes": "any",
+			"type": "image/svg+xml"
+		}
+	],
+	"start_url": ".",
+	"display": "standalone",
+	"theme_color": "#ec662c",
+	"background_color": "#ffffff"
+}

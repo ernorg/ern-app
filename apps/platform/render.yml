@@ -1,0 +1,77 @@
+# Exported from Render on 2026-02-12T09:53:21Z
+version: "1"
+projects:
+- name: Ern
+  environments:
+  - name: Production
+    previews:
+      generation: manual
+    services:
+    - type: web
+      name: app
+      runtime: ruby
+      repo: https://github.com/ernorg/app
+      plan: free
+      envVars:
+      - key: ETH_RPC_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: ALCHEMY_API_KEY
+        sync: false
+      - key: WEB_CONCURRENCY
+        sync: false
+      - key: VITE_FEATUREBASE_APP_ID
+        sync: false
+      - key: ALLOCATOR_PRIVATE_KEY
+        sync: false
+      - key: HARVESTER_PRIVATE_KEY
+        sync: false
+      - key: VITE_PUBLIC_POSTHOG_KEY
+        sync: false
+      - key: NEW_RELIC_APP_NAME
+        sync: false
+      - key: NEW_RELIC_LICENSE_KEY
+        sync: false
+      - key: TURNSTILE_SITE_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: DISABLE_DATABASE_ENVIRONMENT_CHECK
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY_BASE
+        sync: false
+      - key: VITE_WALLET_CONNECT_PROJECT_ID
+        sync: false
+      - key: VITE_APP_NAME
+        sync: false
+      - key: RAILS_MAX_THREADS
+        sync: false
+      - key: RAILS_LOG_LEVEL
+        sync: false
+      - key: PORT
+        sync: false
+      region: frankfurt
+      buildCommand: bundle install && bun install && bundle exec rails assets:precompile
+      startCommand: bundle exec puma -C config/puma.rb
+      preDeployCommand: bundle exec rails db:migrate && bundle exec rails db:seed
+      domains:
+      - next.ern.app
+      autoDeployTrigger: commit
+      renderSubdomainPolicy: disabled
+    databases:
+    - name: ern-prod
+      databaseName: ern_prod
+      user: ern_prod_user
+      plan: free
+      region: frankfurt
+      ipAllowList: []
+      postgresMajorVersion: "18"

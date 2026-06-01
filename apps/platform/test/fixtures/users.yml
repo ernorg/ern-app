@@ -1,0 +1,37 @@
+# == Schema Information
+#
+# Table name: users
+# Database name: primary
+#
+#  id                  :bigint           not null, primary key
+#  alert_subscriptions :jsonb            not null
+#  avatar_url          :string
+#  display_name        :string
+#  email               :string           not null
+#  github_login        :string
+#  last_ip             :string
+#  last_sign_in_at     :datetime
+#  linear_name         :string
+#  name                :string
+#  telegram_first_name :string
+#  telegram_synced_at  :datetime
+#  telegram_username   :string
+#  wallet_address      :string
+#  created_at          :datetime         not null
+#  updated_at          :datetime         not null
+#  linear_id           :string
+#  telegram_user_id    :string
+#
+# Indexes
+#
+#  index_users_on_alert_subscriptions  (alert_subscriptions) USING gin
+#  index_users_on_email                (email) UNIQUE
+#  index_users_on_telegram_user_id     (telegram_user_id) UNIQUE
+#
+admin_user:
+  email: "admin@ern.app"
+  name: "Admin User"
+
+member_user:
+  email: "member@ern.app"
+  name: "Member User"

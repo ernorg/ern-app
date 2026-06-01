@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+#
+# Usage:
+#   bin/cursor-worktree <branch-name> [base-branch] [-- <extra-cursor-args...>]
+#
+set -euo pipefail
+
+if [ $# -lt 1 ]; then
+  echo "Usage: bin/cursor-worktree <branch-name> [base-branch] [-- <extra-cursor-args...>]" >&2
+  exit 1
+fi
+
+BRANCH="$1"
+shift
+
+BASE_BRANCH="main"
+CURSOR_ARGS=()
+
+if [ $# -gt 0 ] && [ "$1" != "--" ] && [[ "$1" != -* ]]; then
+  BASE_BRANCH="$1"
+  shift
+fi
+
+if [ "${1:-}" = "--" ]; then
+  shift
+fi
+
+CURSOR_ARGS=("$@")
+
+MAIN_WORKTREE="$(cd "$(git rev-parse --git-common-dir)/.." && pwd -P)"
+WORKTREE_PATH="$MAIN_WORKTREE/.worktrees/$BRANCH"
+
+"$MAIN_WORKTREE/bin/worktree" "$BRANCH" "$BASE_BRANCH"
+cd "$WORKTREE_PATH"
+if [ "${#CURSOR_ARGS[@]}" -eq 0 ]; then
+  exec cursor -n "$WORKTREE_PATH"
+fi
+
+exec cursor -n "$WORKTREE_PATH" "${CURSOR_ARGS[@]}"

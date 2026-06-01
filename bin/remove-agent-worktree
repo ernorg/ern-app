@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+#
+# Usage:
+#   bin/remove-agent-worktree <worktree-path>
+#
+# Removes an agent worktree by absolute or relative path.
+#
+set -euo pipefail
+
+if [ $# -ne 1 ]; then
+  echo "Usage: bin/remove-agent-worktree <worktree-path>"
+  exit 1
+fi
+
+WORKTREE_PATH="$1"
+MAIN_WORKTREE="$(cd "$(git rev-parse --git-common-dir)/.." && pwd -P)"
+ALLOWED_PREFIX="$MAIN_WORKTREE/.worktrees/"
+WORKTREE_PATH="$(cd "$(dirname "$WORKTREE_PATH")" && pwd -P)/$(basename "$WORKTREE_PATH")"
+
+case "$WORKTREE_PATH" in
+  "$ALLOWED_PREFIX"*) ;;
+  *)
+    echo "Refusing to remove path outside $ALLOWED_PREFIX" >&2
+    exit 1
+    ;;
+esac
+
+git worktree remove --force "$WORKTREE_PATH"
+
+if [ -d "$WORKTREE_PATH" ]; then
+  if command -v trash >/dev/null 2>&1; then
+    trash -- "$WORKTREE_PATH"
+  else
+    echo "trash command is required to clean up $WORKTREE_PATH" >&2
+    exit 1
+  fi
+fi

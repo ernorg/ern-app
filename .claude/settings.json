@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "WorktreeCreate": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun -e 'const input = JSON.parse(await Bun.stdin.text()); const name = input.worktree_name || input.name; if (!name) throw new Error(\"Missing worktree name\"); const proc = Bun.spawn([`${process.env.CLAUDE_PROJECT_DIR}/bin/create-agent-worktree`, name], { stdout: \"inherit\", stderr: \"inherit\" }); const exitCode = await proc.exited; if (exitCode !== 0) process.exit(exitCode);'"
+          }
+        ]
+      }
+    ],
+    "WorktreeRemove": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun -e 'const input = JSON.parse(await Bun.stdin.text()); const worktreePath = input.worktree_path || input.path; if (!worktreePath) throw new Error(\"Missing worktree path\"); const proc = Bun.spawn([`${process.env.CLAUDE_PROJECT_DIR}/bin/remove-agent-worktree`, worktreePath], { stdout: \"inherit\", stderr: \"inherit\" }); const exitCode = await proc.exited; if (exitCode !== 0) process.exit(exitCode);'"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,220 @@
+name: "Platform: Contracts V2"
+
+on:
+  push:
+    branches: [main]
+    tags: ["*"]
+    paths:
+      - "apps/platform/contracts/v2/**"
+      - ".github/workflows/platform-contracts-v2.yml"
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - "apps/platform/contracts/v2/**"
+      - ".github/workflows/platform-contracts-v2.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/platform/contracts/v2
+
+jobs:
+  forge-test:
+    strategy:
+      fail-fast: true
+
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@8789b3e21e6c11b2697f5eb56eddae542f746c10
+
+      - name: Restore Foundry RPC cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.foundry/cache/rpc
+          key: ${{ runner.os }}-foundry-rpc-v2-${{ hashFiles('apps/platform/contracts/v2/foundry.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-foundry-rpc-v2-
+
+      - run: forge soldeer install
+      - run: forge build --sizes
+      - run: forge fmt --check
+      - run: forge lint
+      - name: Run forge test -vvv
+        run: |
+          set +e
+          forge test -vvv 2>&1 | tee forge-test.log
+          test_exit=${PIPESTATUS[0]}
+
+          if [ "$test_exit" -ne 0 ] && grep -q "HTTP error 429" forge-test.log; then
+            echo "Detected RPC rate-limit failures; retrying only failed tests"
+            forge test --rerun -vvv
+            exit $?
+          fi
+
+          exit "$test_exit"
+        env:
+          MAINNET_RPC_URL: https://eth-mainnet.g.alchemy.com/v2/${{ secrets.ALCHEMY_API_KEY }}
+          ARBITRUM_RPC_URL: https://arb-mainnet.g.alchemy.com/v2/${{ secrets.ALCHEMY_API_KEY }}
+          BASE_RPC_URL: https://base-mainnet.g.alchemy.com/v2/${{ secrets.ALCHEMY_API_KEY }}
+          OPTIMISM_RPC_URL: https://opt-mainnet.g.alchemy.com/v2/${{ secrets.ALCHEMY_API_KEY }}
+
+      - name: Save Foundry RPC cache
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.foundry/cache/rpc
+          key: ${{ runner.os }}-foundry-rpc-v2-${{ hashFiles('apps/platform/contracts/v2/foundry.toml') }}
+
+      - name: Generate base branch gas snapshot
+        if: github.event_name == 'pull_request'
+        run: |
+          git stash --include-untracked || true
+          git checkout ${{ github.event.pull_request.base.sha }}
+          git submodule update --init --recursive
+          forge soldeer install
+          forge snapshot --match-test "^test_" --snap .gas-snapshot-base
+          cp .gas-snapshot-base "$RUNNER_TEMP/gas-snapshot-base"
+          git checkout ${{ github.sha }}
+          git submodule update --init --recursive
+          forge soldeer install
+          git stash pop || true
+        env:
+          MAINNET_RPC_URL: https://eth-mainnet.g.alchemy.com/v2/${{ secrets.ALCHEMY_API_KEY }}
+          ARBITRUM_RPC_URL: https://arb-mainnet.g.alchemy.com/v2/${{ secrets.ALCHEMY_API_KEY }}
+          BASE_RPC_URL: https://base-mainnet.g.alchemy.com/v2/${{ secrets.ALCHEMY_API_KEY }}
+          OPTIMISM_RPC_URL: https://opt-mainnet.g.alchemy.com/v2/${{ secrets.ALCHEMY_API_KEY }}
+
+      - name: Compare gas snapshots
+        if: github.event_name == 'pull_request'
+        run: |
+          cp "$RUNNER_TEMP/gas-snapshot-base" .gas-snapshot
+          snapshot_exit=0
+          GAS_DIFF=$(forge snapshot --match-test "^test_" --diff .gas-snapshot 2>&1) || snapshot_exit=$?
+          echo "$GAS_DIFF"
+          if echo "$GAS_DIFF" | grep -qE '(↑|↓|\([+-][0-9])'; then
+            echo "gas_changed=true" >> "$GITHUB_ENV"
+            # Only keep changed tests (↑/↓) and summary lines to avoid "Argument list too long"
+            GAS_DIFF_SHORT=$(echo "$GAS_DIFF" | grep -E '(↑|↓|Overall|Total tests|^--)' | tail -100)
+            DELIMITER=$(openssl rand -hex 16)
+            {
+              echo "GAS_DIFF<<$DELIMITER"
+              echo "$GAS_DIFF_SHORT"
+              echo "$DELIMITER"
+            } >> "$GITHUB_ENV"
+          elif [ "$snapshot_exit" -ne 0 ]; then
+            exit "$snapshot_exit"
+          fi
+          rm -f .gas-snapshot
+        env:
+          MAINNET_RPC_URL: https://eth-mainnet.g.alchemy.com/v2/${{ secrets.ALCHEMY_API_KEY }}
+          ARBITRUM_RPC_URL: https://arb-mainnet.g.alchemy.com/v2/${{ secrets.ALCHEMY_API_KEY }}
+          BASE_RPC_URL: https://base-mainnet.g.alchemy.com/v2/${{ secrets.ALCHEMY_API_KEY }}
+          OPTIMISM_RPC_URL: https://opt-mainnet.g.alchemy.com/v2/${{ secrets.ALCHEMY_API_KEY }}
+
+      - name: Post gas diff comment
+        if: github.event_name == 'pull_request' && env.gas_changed == 'true'
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            const marker = '<!-- gas-snapshot-diff -->';
+            const body = `${marker}\n## Gas Snapshot Diff\n\n\`\`\`\n${process.env.GAS_DIFF}\n\`\`\``;
+
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                per_page: 100,
+              }
+            );
+            const existing = comments.find(c => c.body?.includes(marker));
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+  slither:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@8789b3e21e6c11b2697f5eb56eddae542f746c10
+
+      - name: Install Soldeer dependencies
+        working-directory: apps/platform/contracts/v2
+        run: forge soldeer install
+
+      - name: Run Slither
+        uses: crytic/slither-action@b52cc1cbfee9ca3e8722dd5224299d16c9a6b80f
+        with:
+          target: apps/platform/contracts/v2
+          slither-config: apps/platform/contracts/v2/slither.config.json
+
+  deep-fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@8789b3e21e6c11b2697f5eb56eddae542f746c10
+
+      - name: Install Soldeer dependencies
+        working-directory: apps/platform/contracts/v2
+        run: forge soldeer install
+
+      - name: Run deep invariant fuzz
+        working-directory: apps/platform/contracts/v2
+        run: forge test --match-contract VaultInvariant -vvv
+        timeout-minutes: 15
+        env:
+          FOUNDRY_INVARIANT_RUNS: 1000
+          FOUNDRY_INVARIANT_DEPTH: 200
+
+  aderyn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@8789b3e21e6c11b2697f5eb56eddae542f746c10
+
+      - name: Install Soldeer dependencies
+        working-directory: apps/platform/contracts/v2
+        run: forge soldeer install
+
+      - name: Run Aderyn
+        uses: Cyfrin/aderyn-ci@9a25e85b492a2247c32b06dcb04f76ac5df5e142 # v0.0.10
+        with:
+          working-directory: apps/platform/contracts/v2
+          fail-on: high

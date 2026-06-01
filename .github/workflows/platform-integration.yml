@@ -1,0 +1,81 @@
+name: "Platform: Integration"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - "apps/platform/**"
+      - ".github/workflows/platform-integration.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/platform/**"
+      - ".github/workflows/platform-integration.yml"
+
+defaults:
+  run:
+    working-directory: apps/platform
+
+jobs:
+  integration-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        options: --health-cmd "pg_isready -U postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@7372622e62b60b3cb750dcd2b9e32c247ffec26a
+        with:
+          bundler-cache: true
+          working-directory: apps/platform
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: latest
+
+      - name: Install JavaScript dependencies
+        run: bun install
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@8789b3e21e6c11b2697f5eb56eddae542f746c10
+        with:
+          version: nightly
+
+      - name: Install Solidity dependencies
+        run: |
+          (cd contracts/v1 && forge soldeer install --clean) &
+          (cd contracts/v2 && forge soldeer install --clean) &
+          wait
+
+      - name: Start Anvil
+        run: |
+          anvil --host 0.0.0.0 &
+          sleep 2
+          cast block-number --rpc-url http://localhost:8545
+
+      - name: Deploy contracts to Anvil
+        run: cd contracts/v1/script && ./anvil-deploy.sh
+        env:
+          MNEMONIC: "test test test test test test test test test test test junk"
+
+      - name: Run integration tests
+        env:
+          RAILS_ENV: test
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/ern_test
+          ETH_RPC_URL: http://localhost:8545
+          HARVESTER_PRIVATE_KEY: "fake-private-key"
+        run: |
+          bin/rails db:test:prepare
+          bin/rails test test/integration/

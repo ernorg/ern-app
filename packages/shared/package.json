@@ -1,0 +1,25 @@
+{
+	"name": "shared",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./constants": "./src/constants/locales.ts",
+		"./schemas": "./src/schemas/index.ts",
+		"./utils": "./src/utils/index.ts",
+		"./api": "./src/api/index.ts"
+	},
+	"scripts": {
+		"format": "biome format --write",
+		"lint": "biome lint",
+		"check": "biome check"
+	},
+	"dependencies": {
+		"zod": "^4.3.6",
+		"date-fns": "^4.1.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.3.14"
+	}
+}

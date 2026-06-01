@@ -1,0 +1,114 @@
+/* Ern CMS Admin Theme */
+/* Using brand colors from packages/ui design system */
+
+:root {
+  /* Primary brand orange #EC662C converted to Payload's CSS var format */
+  --theme-success-500: #10b981;
+  --theme-error-500: #ef4444;
+  --theme-warning-500: #f59e0b;
+}
+
+/* Button primary color - brand orange #EC662C */
+.btn--style-primary,
+.btn--style-primary:focus,
+button[type="submit"].btn--style-primary {
+  background-color: #ec662c;
+  border-color: #ec662c;
+}
+
+.btn--style-primary:hover {
+  background-color: #d45a27;
+  border-color: #d45a27;
+}
+
+.btn--style-primary:active {
+  background-color: #bc4f22;
+  border-color: #bc4f22;
+}
+
+/* Links */
+a:not(.btn):not(.nav__link):not(.cell-link) {
+  color: #ec662c;
+
+  &:hover {
+    color: #d45a27;
+  }
+}
+
+/* Focus ring */
+*:focus-visible {
+  outline-color: #ec662c;
+}
+
+/* Selection */
+::selection {
+  background-color: rgba(236, 102, 44, 0.2);
+}
+
+/* Checkbox and radio checked state */
+.checkbox-input:checked {
+  background-color: #ec662c;
+  border-color: #ec662c;
+}
+
+/* Toggle switch */
+.toggle-input:checked + .toggle__icon {
+  background-color: #ec662c;
+}
+
+/* Nav active state */
+.nav-group__toggle:hover,
+.nav__link--active {
+  color: #ec662c;
+}
+
+/* Step nav active */
+.step-nav__link--active {
+  color: #ec662c;
+}
+
+/* Tabs active */
+.tabs-field__tab-button--active {
+  border-bottom-color: #ec662c;
+}
+
+/* Status indicator - published */
+.status-indicator--published {
+  background-color: #ec662c;
+}
+
+/* Upload thumbnail overlay */
+.upload-card__remove:hover {
+  background-color: #ec662c;
+}
+
+/* Pill/Badge styles */
+.pill--has-action:hover {
+  background-color: rgba(236, 102, 44, 0.1);
+}
+
+/* Date picker selected */
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected {
+  background-color: #ec662c !important;
+}
+
+/* Range input/slider */
+input[type="range"]::-webkit-slider-thumb {
+  background-color: #ec662c;
+}
+
+input[type="range"]::-moz-range-thumb {
+  background-color: #ec662c;
+}
+
+/* Drawer handle */
+.drawer__header {
+  border-bottom-color: rgba(236, 102, 44, 0.2);
+}
+
+/* Version pill - published */
+.version-pill--published {
+  background-color: rgba(236, 102, 44, 0.1);
+  color: #ec662c;
+}

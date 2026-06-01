@@ -1,0 +1,52 @@
+en:
+  admin_sidebar:
+    admin_area: "Admin Area"
+    links:
+      ern_site: "Ern App"
+      docs: "Docs"
+      github: "GitHub"
+      cms: "CMS"
+      marketing: "Marketing"
+      dev_docs: "Dev Docs"
+    nav:
+      stats: "Stats"
+      wallets: "Wallets"
+      team: "Team Members"
+      alerts: "Alerts"
+      referral_program: "Referral Program"
+      referrals: "Referrals"
+      rewards: "Rewards"
+      ern_contracts: "Ern Contracts"
+      contracts: "Contracts"
+      events: "Events"
+      harvests: "Harvests"
+      settings: "Settings"
+      configs: "Configs"
+      audit: "Audit"
+      reward_contract: "Reward Contract"
+      allocations: "Allocations"
+      jobs: "Job Queue"
+      maintenance_tasks: "Maintenance Tasks"
+      translations: "Translations"
+      testnet: "Testnet"
+
+  services:
+    sync_reward_allocations:
+      missing_env: "Missing VITE_REWARDS_DISTRIBUTOR_ADDRESS or VITE_WBTC_ADDRESS env"
+
+  controllers:
+    admin:
+      wallets:
+        add_role:
+          success: "Role '%{role}' added successfully."
+          failure: "Failed to add role."
+        remove_role:
+          success: "Role '%{role}' removed successfully."
+          failure: "Failed to remove role."
+      users:
+        add_role:
+          success: "Role '%{role}' added successfully."
+          failure: "Failed to add role."
+        remove_role:
+          success: "Role '%{role}' removed successfully."
+          failure: "Failed to remove role."

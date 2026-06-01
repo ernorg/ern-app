@@ -1,0 +1,157 @@
+name: Sync Platform Translations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      # Only sync public-facing translations. en.admin.yml is intentionally excluded —
+      # admin routes are always served in English and do not go through the translation pipeline.
+      - "apps/platform/config/locales/en.yml"
+  workflow_dispatch:
+    inputs:
+      full_sync:
+        description: "Send ALL keys (initial seed or full resync)"
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+
+      - name: Flatten en.yml into JSON (current and previous commit)
+        id: flatten
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+          FULL_SYNC: ${{ inputs.full_sync || 'false' }}
+        run: |
+          set -euo pipefail
+
+          file_path="apps/platform/config/locales/en.yml"
+          after_ref="${AFTER_SHA:-HEAD}"
+
+          # Ruby one-liner: flattens nested YAML into a flat JSON object with
+          # dot-separated keys prefixed with "platform."
+          flatten_rb='
+            require "yaml"; require "json"
+            def flatten(h, prefix = nil)
+              h.each_with_object({}) do |(k, v), r|
+                full = prefix ? "#{prefix}.#{k}" : k.to_s
+                v.is_a?(Hash) ? r.merge!(flatten(v, full)) : r[full] = v
+              end
+            end
+            raw = YAML.safe_load($stdin.read) || {}
+            flat = flatten(raw.fetch("en", {}))
+            puts flat.transform_keys { |k| "platform.#{k}" }.to_json
+          '
+
+          # Flatten current (after) version
+          if git cat-file -e "${after_ref}:${file_path}" 2>/dev/null; then
+            git show "${after_ref}:${file_path}" | ruby -e "$flatten_rb" > new.json
+          else
+            echo "{}" > new.json
+          fi
+
+          # Flatten previous (before) version
+          if [ "$FULL_SYNC" = "true" ]; then
+            echo "Full sync requested — treating all keys as changed"
+            echo "{}" > old.json
+          else
+            before_ref="${BEFORE_SHA:-}"
+
+            if [ -z "$before_ref" ] || [ "$before_ref" = "0000000000000000000000000000000000000000" ]; then
+              before_ref="HEAD~1"
+            fi
+
+            if ! git rev-parse --verify "$before_ref" >/dev/null 2>&1; then
+              echo "{}" > old.json
+            elif git cat-file -e "${before_ref}:${file_path}" 2>/dev/null; then
+              git show "${before_ref}:${file_path}" | ruby -e "$flatten_rb" > old.json
+            else
+              echo "{}" > old.json
+            fi
+          fi
+
+          # Compute changed keys (value differs from previous or is new)
+          changed_keys="$(
+            jq -c -n \
+              --slurpfile old old.json \
+              --slurpfile new new.json \
+              '$new[0]
+              | to_entries
+              | map(select(($old[0][.key] // null) != .value))
+              | from_entries'
+          )"
+          changed_count="$(jq -r 'length' <<<"$changed_keys")"
+
+          # Compute deleted keys (present in old, absent in new)
+          deleted_keys="$(
+            jq -c -n \
+              --slurpfile old old.json \
+              --slurpfile new new.json \
+              '[$old[0] | keys[] | select(. as $k | $new[0] | has($k) | not)]'
+          )"
+          deleted_count="$(jq -r 'length' <<<"$deleted_keys")"
+
+          echo "changed_count=$changed_count" >> "$GITHUB_OUTPUT"
+          echo "deleted_count=$deleted_count" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "changed_keys<<EOF"
+            echo "$changed_keys"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "deleted_keys<<EOF"
+            echo "$deleted_keys"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          if [ "$changed_count" -eq 0 ] && [ "$deleted_count" -eq 0 ]; then
+            echo "No translation changes detected"
+          else
+            echo "Detected $changed_count changed keys and $deleted_count deleted keys"
+          fi
+
+      - name: Skip when no translation changes
+        if: steps.flatten.outputs.changed_count == '0' && steps.flatten.outputs.deleted_count == '0'
+        run: echo "No translation changes — skipping sync"
+
+      - name: Trigger translation sync
+        if: steps.flatten.outputs.changed_count != '0' || steps.flatten.outputs.deleted_count != '0'
+        env:
+          PLATFORM_URL: ${{ secrets.PLATFORM_URL }}
+          TOOLS_API_JOBS_SECRET: ${{ secrets.TOOLS_API_JOBS_SECRET }}
+          COMMIT_SHA: ${{ github.sha }}
+          BRANCH_NAME: ${{ github.ref_name }}
+          CHANGED_KEYS: ${{ steps.flatten.outputs.changed_keys }}
+          DELETED_KEYS: ${{ steps.flatten.outputs.deleted_keys }}
+        run: |
+          set -euo pipefail
+
+          payload="$(
+            jq -c -n \
+              --arg sha "$COMMIT_SHA" \
+              --arg branch "$BRANCH_NAME" \
+              --argjson keys "$CHANGED_KEYS" \
+              --argjson deleted "$DELETED_KEYS" \
+              '{keys: $keys, commitSha: $sha, deletedKeys: $deleted, branch: $branch}'
+          )"
+
+          curl -fS \
+            --retry 3 \
+            --retry-delay 2 \
+            --connect-timeout 10 \
+            --max-time 60 \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${TOOLS_API_JOBS_SECRET}" \
+            -d "$payload" \
+            "${PLATFORM_URL%/}/api/internal/translations/sync"

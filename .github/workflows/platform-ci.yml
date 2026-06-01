@@ -1,0 +1,195 @@
+name: "Platform: CI"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - "apps/platform/**"
+      - "!apps/platform/contracts/**"
+      - ".github/workflows/platform-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/platform/**"
+      - "!apps/platform/contracts/**"
+      - ".github/workflows/platform-ci.yml"
+
+defaults:
+  run:
+    working-directory: apps/platform
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    env:
+      RUBOCOP_CACHE_ROOT: tmp/rubocop
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@7372622e62b60b3cb750dcd2b9e32c247ffec26a
+        with:
+          bundler-cache: true
+          working-directory: apps/platform
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: latest
+
+      - name: Install JavaScript dependencies
+        run: bun install
+
+      - name: TypeScript type check
+        run: bun run check
+
+      - name: Scan for common Rails security vulnerabilities using static analysis
+        run: bin/brakeman --no-pager
+
+      - name: Scan for known security vulnerabilities in gems used
+        run: bin/bundler-audit
+
+      - name: Prepare RuboCop cache
+        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7
+        env:
+          DEPENDENCIES_HASH: ${{ hashFiles('apps/platform/.ruby-version', 'apps/platform/**/.rubocop.yml', 'apps/platform/**/.rubocop_todo.yml', 'apps/platform/Gemfile.lock') }}
+        with:
+          path: ${{ env.RUBOCOP_CACHE_ROOT }}
+          key: rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-${{ github.ref_name == github.event.repository.default_branch && github.run_id || 'default' }}
+          restore-keys: |
+            rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
+
+      - name: Lint code for consistent style
+        run: bin/rubocop -f github
+
+  # This job fails consistently, so it is separated from quality for isolated reporting.
+  javascript-security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: latest
+
+      - name: Install JavaScript dependencies
+        run: bun install
+
+      - name: Scan for security vulnerabilities in JavaScript dependencies
+        run: |
+          set +e
+          output=$(bun audit 2>&1)
+          status=$?
+          set -e
+          echo "$output"
+          if [[ "$status" -eq 0 ]]; then
+            exit 0
+          fi
+          # Root bun.lock is workspace-wide; bun audit groups vulnerabilities by package and lists
+          # every workspace that transitively pulls it. We only care about platform and only fail on
+          # HIGH/CRITICAL severity — moderate/low transitive vulns in the shared lockfile are noise.
+          platform_high=$(awk '
+            /^[^[:space:]]/      { buf = $0 "\n"; plat = 0; sev = 0; next }
+            /^  workspace:platform|^  workspace:apps\/platform/ { plat = 1 }
+            /^  (high|critical):/ { sev = 1 }
+            /^$/                  { if (plat && sev) printf "%s", buf; buf = ""; plat = 0; sev = 0; next }
+            { buf = buf $0 "\n" }
+            END { if (plat && sev) printf "%s", buf }
+          ' <<<"$output")
+          if [[ -n "$platform_high" ]]; then
+            echo '::error::bun audit reported HIGH or CRITICAL severity vulnerabilities affecting platform:'
+            printf '%s' "$platform_high"
+            exit 1
+          fi
+          if grep -qE 'workspace:(platform|apps/platform)' <<<"$output"; then
+            echo '::notice::bun audit reported moderate/low severity issues affecting platform; no HIGH/CRITICAL found.'
+          else
+            echo '::notice::bun audit reported issues in other workspaces only; platform is clean.'
+          fi
+          exit 0
+
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        options: --health-cmd "pg_isready -U postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@7372622e62b60b3cb750dcd2b9e32c247ffec26a
+        with:
+          bundler-cache: true
+          working-directory: apps/platform
+
+      - name: Run tests
+        env:
+          RAILS_ENV: test
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/ern_test
+        run: |
+          bin/rails db:test:prepare
+          bin/rails test test/controllers test/helpers test/jobs test/models test/services
+
+  system-test:
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'system')
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        options: --health-cmd "pg_isready -U postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@7372622e62b60b3cb750dcd2b9e32c247ffec26a
+        with:
+          bundler-cache: true
+          working-directory: apps/platform
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: latest
+
+      - name: Install JavaScript dependencies
+        run: bun install
+
+      - name: Build assets
+        env:
+          VITE_WALLET_CONNECT_PROJECT_ID: test
+        run: bundle exec vite build
+
+      - name: Run System Tests
+        env:
+          RAILS_ENV: test
+          VITE_WALLET_CONNECT_PROJECT_ID: test
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/ern_test
+        run: bin/rails db:test:prepare test:system
+
+      - name: Keep screenshots from failed system tests
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        if: failure()
+        with:
+          name: screenshots
+          path: ${{ github.workspace }}/apps/platform/tmp/screenshots
+          if-no-files-found: ignore

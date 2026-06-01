@@ -1,0 +1,56 @@
+specVersion: 1.3.0
+indexerHints:
+  prune: auto
+schema:
+  file: ./schema.graphql
+dataSources:
+  - kind: ethereum
+    name: Ern
+    network: mainnet
+    source:
+      address: "0x226455a82e30ff05e68b37b99c59e503104ba84b"
+      abi: Ern
+      startBlock: 23825700
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.9
+      language: wasm/assemblyscript
+      entities:
+        - Approval
+        - Deposit
+        - FeeUpdated
+        - Harvest
+        - HarvestTimePeriodUpdated
+        - HarvesterUpdated
+        - MinYieldAmountUpdated
+        - OwnershipTransferred
+        - Transfer
+        - Withdraw
+        - YieldClaimed
+      abis:
+        - name: Ern
+          file: ./abis/Ern.json
+      eventHandlers:
+        - event: Approval(indexed address,indexed address,uint256)
+          handler: handleApproval
+        - event: Deposit(indexed address,uint256)
+          handler: handleDeposit
+        - event: FeeUpdated(uint256)
+          handler: handleFeeUpdated
+        - event: Harvest(uint256,uint256,uint256,uint256)
+          handler: handleHarvest
+        - event: HarvestTimePeriodUpdated(uint256)
+          handler: handleHarvestTimePeriodUpdated
+        - event: HarvesterUpdated(indexed address,bool)
+          handler: handleHarvesterUpdated
+        - event: MinYieldAmountUpdated(uint256)
+          handler: handleMinYieldAmountUpdated
+        - event: OwnershipTransferred(indexed address,indexed address)
+          handler: handleOwnershipTransferred
+        - event: Transfer(indexed address,indexed address,uint256)
+          handler: handleTransfer
+        - event: Withdraw(indexed address,uint256,uint256)
+          handler: handleWithdraw
+        - event: YieldClaimed(indexed address,uint256)
+          handler: handleYieldClaimed
+      file: ./src/ern.ts

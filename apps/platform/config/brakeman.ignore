@@ -1,0 +1,28 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "File Access",
+      "warning_code": 16,
+      "fingerprint": "c37a909cfa17604e8cb554cc54bc08aeda2839c1f3c13274ba892983b94309cc",
+      "check_name": "FileAccess",
+      "message": "Parameter value used in file name",
+      "file": "app/controllers/api/webhooks/cms_controller.rb",
+      "line": 85,
+      "link": "https://brakemanscanner.org/docs/warning_types/file_access/",
+      "code": "Net::HTTP.new(URI((\"#{ENV.fetch(\"CMS_TRANSLATION_UPDATE_URL\") do\n render(json => { :error => \"CMS_TRANSLATION_UPDATE_URL is not configured\" }, { :status => :internal_server_error })\nreturn\n end.sub(/\\/api\\/webhooks\\/translations$/, \"\")}/api/#{{ \"blog-posts\" => ([\"title\", \"excerpt\", \"content\", \"meta.title\", \"meta.description\"]), \"legal-docs\" => ([\"title\", \"summary\", \"content\", \"meta.title\", \"meta.description\"]), \"pages\" => ([\"title\", \"meta.title\", \"meta.description\"]), \"blog-categories\" => ([\"name\", \"description\"]), \"media\" => ([\"alt\"]) }.keys.find do\n (_1 == params.require(:collection))\n end}?locale=#{\"en\"}&limit=#{(params[:limit] or 50).to_i.clamp(1, 100)}&depth=0\" + \"&where[_status][equals]=published\")).host, URI((\"#{ENV.fetch(\"CMS_TRANSLATION_UPDATE_URL\") do\n render(json => { :error => \"CMS_TRANSLATION_UPDATE_URL is not configured\" }, { :status => :internal_server_error })\nreturn\n end.sub(/\\/api\\/webhooks\\/translations$/, \"\")}/api/#{{ \"blog-posts\" => ([\"title\", \"excerpt\", \"content\", \"meta.title\", \"meta.description\"]), \"legal-docs\" => ([\"title\", \"summary\", \"content\", \"meta.title\", \"meta.description\"]), \"pages\" => ([\"title\", \"meta.title\", \"meta.description\"]), \"blog-categories\" => ([\"name\", \"description\"]), \"media\" => ([\"alt\"]) }.keys.find do\n (_1 == params.require(:collection))\n end}?locale=#{\"en\"}&limit=#{(params[:limit] or 50).to_i.clamp(1, 100)}&depth=0\" + \"&where[_status][equals]=published\")).port)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "Api::Webhooks::CmsController",
+        "method": "backfill_translations"
+      },
+      "user_input": "params[:limit]",
+      "confidence": "Weak",
+      "cwe_id": [
+        22
+      ],
+      "note": ""
+    }
+  ],
+  "brakeman_version": "8.0.4"
+}

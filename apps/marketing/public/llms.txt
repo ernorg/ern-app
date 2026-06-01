@@ -1,0 +1,50 @@
+# Ern - Your Stablecoins Earning Bitcoin Every Day
+
+> A non-custodial protocol designed to turn stablecoin yield into long-term Bitcoin accumulation. Stable capital. Bitcoin accumulation. A hedge for the future.
+
+## What is Ern?
+
+Ern is a non-custodial protocol designed to turn stablecoin yield into long-term Bitcoin accumulation. Stable capital. Bitcoin accumulation. A hedge for the future. It runs on Ethereum mainnet, where stablecoins are deposited into battle-tested money market protocols like Aave v3 and yield is automatically converted to wrapped Bitcoin (wBTC) daily.
+
+## Key Features
+
+- **Stablecoin Deposits**: Accept USDC and USDT
+- **Bitcoin Yield**: Daily yield converted to wBTC
+- **Non-Custodial**: Users maintain full control via smart contracts
+- **Built on Aave**: Leverages battle-tested lending protocols
+- **No Lockups**: Withdraw principal and earnings anytime
+- **Low Fees**: 10% of yield only (no deposit/withdrawal fees)
+
+## How It Works
+
+1. **Deposit**: Connect wallet and deposit USDC or USDT
+2. **Earn**: Stablecoins earn yield through Aave v3
+3. **Receive Bitcoin**: Yield automatically converted to wBTC daily
+4. **Withdraw**: Access funds anytime with no lockups
+
+## Security
+
+- Non-custodial smart contracts
+- Funds held in Aave v3 contracts
+- No admin keys or upgrade functionality
+- Audited by Halborn & CREED (2025)
+- Active bug bounty program on Immunefi
+
+## Links
+
+- Website: https://ern.app
+- App: https://use.ern.app
+- Documentation: https://docs.ern.app
+- Twitter: https://twitter.com/ern_app
+
+## Technical Details
+
+- Chain: Ethereum Mainnet
+- Underlying Protocol: Aave v3
+- Supported Assets: USDC, USDT
+- Yield Token: wBTC (Wrapped Bitcoin)
+- Fee: 10% of yield (user keeps 90%)
+
+## Contact
+
+Email: contact@ern.app

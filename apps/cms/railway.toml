@@ -1,0 +1,22 @@
+# Railway service configuration for cms
+#
+# IMPORTANT: Railway cannot read this file because rootDirectory is not set
+# (setting rootDirectory breaks Docker builds that need full monorepo context).
+#
+# The actual config is managed via Railway CLI. To sync after changes:
+#   railway environment edit --json <<'JSON'
+#   {"services":{"9010c00b-fab0-4409-ace5-77049dbd4e1e":{"build":{"watchPatterns":["apps/cms/**","packages/shared/**","packages/ui/**","package.json","bun.lock"]}}}}
+#   JSON
+#
+# See: docs/plans/2026-03-03-fix-ernesto-railway-oauth.md
+
+[build]
+builder = "dockerfile"
+dockerfilePath = "apps/cms/Dockerfile"
+watchPatterns = ["apps/cms/**", "packages/shared/**", "packages/ui/**", "package.json", "bun.lock"]
+
+[deploy]
+healthcheckPath = "/admin"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

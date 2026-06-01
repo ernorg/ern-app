@@ -1,0 +1,16 @@
+# Omakase Ruby styling for Rails
+inherit_gem: { rubocop-rails-omakase: rubocop.yml }
+
+# Overwrite or add rules to create your own house style
+#
+# # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
+# Layout/SpaceInsideArrayLiteralBrackets:
+#   Enabled: false
+
+# Exclude contracts folder (contains Solidity files, not Ruby)
+AllCops:
+  Exclude:
+    - 'contracts/**/*'
+
+Layout/SpaceInsideArrayLiteralBrackets:
+  Enabled: false

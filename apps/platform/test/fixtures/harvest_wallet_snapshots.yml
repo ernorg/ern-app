@@ -1,0 +1,82 @@
+# frozen_string_literal: true
+
+# Standard harvest - referred wallet has 100% of supply
+# == Schema Information
+#
+# Table name: harvest_wallet_snapshots
+# Database name: primary
+#
+#  id             :bigint           not null, primary key
+#  balance        :string           not null
+#  user_rewards   :string
+#  user_yield     :string
+#  wallet_address :string           not null
+#  created_at     :datetime         not null
+#  updated_at     :datetime         not null
+#  harvest_id     :bigint           not null
+#
+# Indexes
+#
+#  index_harvest_wallet_snapshots_on_harvest_id            (harvest_id)
+#  index_harvest_wallet_snapshots_on_lower_wallet_address  (lower((wallet_address)::text))
+#  index_harvest_wallet_snapshots_unique                   (harvest_id,wallet_address) UNIQUE
+#  index_hws_on_harvest_wallet_nonzero_balance             (harvest_id,wallet_address) WHERE ((balance)::text <> '0'::text)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (harvest_id => harvests.id)
+#
+standard_referred:
+  harvest: standard
+  wallet_address: "0x2222222222222222222222222222222222222222"
+  balance: "1000000000000000000000"
+  user_yield: "0"
+  user_rewards: "89999999999999999000"
+
+# Zero supply harvest
+zero_supply_referred:
+  harvest: zero_supply
+  wallet_address: "0x2222222222222222222222222222222222222222"
+  balance: "0"
+  user_yield: "0"
+  user_rewards: "0"
+
+# Zero rewards harvest
+zero_rewards_referred:
+  harvest: zero_rewards
+  wallet_address: "0x2222222222222222222222222222222222222222"
+  balance: "1000000000000000000000"
+  user_yield: "0"
+  user_rewards: "0"
+
+# Multi wallet harvest - referred wallet (50%)
+multi_wallet_referred:
+  harvest: multi_wallet
+  wallet_address: "0x2222222222222222222222222222222222222222"
+  balance: "500000000000000000000"
+  user_yield: "0"
+  user_rewards: "44999999999999999500"
+
+# Multi wallet harvest - referred_two wallet (50%)
+multi_wallet_referred_two:
+  harvest: multi_wallet
+  wallet_address: "0x3333333333333333333333333333333333333333"
+  balance: "500000000000000000000"
+  user_yield: "0"
+  user_rewards: "44999999999999999500"
+
+# High fee harvest - referred wallet has 100% of supply
+high_fee_referred:
+  harvest: high_fee
+  wallet_address: "0x2222222222222222222222222222222222222222"
+  balance: "1000000000000000000000"
+  user_yield: "0"
+  user_rewards: "79999999999999999000"
+
+# Tiny balance harvest
+tiny_balance_referred:
+  harvest: tiny_balance
+  wallet_address: "0x2222222222222222222222222222222222222222"
+  balance: "1"
+  user_yield: "0"
+  user_rewards: "0"

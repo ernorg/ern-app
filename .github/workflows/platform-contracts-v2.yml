@@ -40,7 +40,7 @@ jobs:
         uses: foundry-rs/foundry-toolchain@8789b3e21e6c11b2697f5eb56eddae542f746c10
 
       - name: Restore Foundry RPC cache
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: ~/.foundry/cache/rpc
           key: ${{ runner.os }}-foundry-rpc-v2-${{ hashFiles('apps/platform/contracts/v2/foundry.toml') }}
@@ -71,7 +71,7 @@ jobs:
           OPTIMISM_RPC_URL: https://opt-mainnet.g.alchemy.com/v2/${{ secrets.ALCHEMY_API_KEY }}
 
       - name: Save Foundry RPC cache
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: ~/.foundry/cache/rpc
           key: ${{ runner.os }}-foundry-rpc-v2-${{ hashFiles('apps/platform/contracts/v2/foundry.toml') }}

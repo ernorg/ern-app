@@ -214,7 +214,7 @@ jobs:
         run: forge soldeer install
 
       - name: Run Aderyn
-        uses: Cyfrin/aderyn-ci@9a25e85b492a2247c32b06dcb04f76ac5df5e142 # v0.0.10
+        uses: Cyfrin/aderyn-ci@6c7e313326652c60f82f804b7f3641650334baaf # v0.0.10
         with:
           working-directory: apps/platform/contracts/v2
           fail-on: high

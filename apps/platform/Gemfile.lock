@@ -77,32 +77,32 @@ GEM
       uri (>= 0.13.1)
     addressable (2.9.0)
       public_suffix (>= 2.0.2, < 8.0)
-    aikido-zen (1.4.0)
+    aikido-zen (1.4.1)
       concurrent-ruby (~> 1.0)
       ffi
       rack
       simpleidn
-    aikido-zen (1.4.0-aarch64-linux)
+    aikido-zen (1.4.1-aarch64-linux)
       concurrent-ruby (~> 1.0)
       ffi
       rack
       simpleidn
-    aikido-zen (1.4.0-arm64-darwin)
+    aikido-zen (1.4.1-arm64-darwin)
       concurrent-ruby (~> 1.0)
       ffi
       rack
       simpleidn
-    aikido-zen (1.4.0-x86_64-darwin)
+    aikido-zen (1.4.1-x86_64-darwin)
       concurrent-ruby (~> 1.0)
       ffi
       rack
       simpleidn
-    aikido-zen (1.4.0-x86_64-linux)
+    aikido-zen (1.4.1-x86_64-linux)
       concurrent-ruby (~> 1.0)
       ffi
       rack
       simpleidn
-    aikido-zen (1.4.0-x86_64-linux-musl)
+    aikido-zen (1.4.1-x86_64-linux-musl)
       concurrent-ruby (~> 1.0)
       ffi
       rack
@@ -643,7 +643,6 @@ DEPENDENCIES
   webmock
   will_paginate
 
-CHECKSUMS
   action_text-trix (2.1.18) sha256=3fdb83f8bff4145d098be283cdd47ac41caf5110bfa6df4695ed7127d7fb3642
   actioncable (8.1.3) sha256=e5bc7f75e44e6a22de29c4f43176927c3a9ce4824464b74ed18d8226e75a80f0
   actionmailbox (8.1.3) sha256=df7da474eaa0e70df4ed5a6fef66eb3b3b0f2dbf7f14518deee8d77f1b4aae59
@@ -657,12 +656,12 @@ CHECKSUMS
   activestorage (8.1.3) sha256=0564ce9309143951a67615e1bb4e090ee54b8befed417133cae614479b46384d
   activesupport (8.1.3) sha256=21a5e0dfbd4c3ddd9e1317ec6a4d782fa226e7867dc70b0743acda81a1dca20e
   addressable (2.9.0) sha256=7fdf6ac3660f7f4e867a0838be3f6cf722ace541dd97767fa42bc6cfa980c7af
-  aikido-zen (1.4.0) sha256=56a2291e97b4c0cac9977042dd00af09bfeaaffd1e3d2f585d90946e092ff0e1
-  aikido-zen (1.4.0-aarch64-linux) sha256=5000e42d710d4236c93bdf1b0ef3d9315f1d9013b0601c35b16f0f2f77743675
-  aikido-zen (1.4.0-arm64-darwin) sha256=35b7522e8baddd2b403aec79c63e02d07ef3087bdc1cd350cdb8b3fb15af9a1a
-  aikido-zen (1.4.0-x86_64-darwin) sha256=fface2cc45e4f01818e3ef141f27db6429c2755bb446172bdcc02bb02e755015
-  aikido-zen (1.4.0-x86_64-linux) sha256=cfa5659d77e30826ff1c51d98112e17d55c926860a774154f301f639521f765e
-  aikido-zen (1.4.0-x86_64-linux-musl) sha256=2863d7fbd34c879c3fdd34a7cd973eedc50f42441bf24477cb7659aceb8bbc96
+  aikido-zen (1.4.1) sha256=825f23685624a2f73f307c786b5cf66cbd6f74e6a318e8a593f9dc1ce87955d5
+  aikido-zen (1.4.1-aarch64-linux) sha256=33253c2db274f7725ef53f6e3d0e633855235052bda71b868f9b7d8140b994ef
+  aikido-zen (1.4.1-arm64-darwin) sha256=669c77db60ca1aa355a58bed6848430b56632281dc3dc87d3deefb3778217ad5
+  aikido-zen (1.4.1-x86_64-darwin) sha256=9f22ac2ae0664348259a007a247abcf30da66d7d9ffc4e74008c96305d076b8b
+  aikido-zen (1.4.1-x86_64-linux) sha256=25ceb6ba0c4cad7c5b852146a9d1de39a5928af364e1920dc37904ee21f97571
+  aikido-zen (1.4.1-x86_64-linux-musl) sha256=0a1c931dd4f6710ca464d39cfafd7eac4b4a2973560647137940a28c2149b8f2
   annotaterb (4.22.0) sha256=66fc40e5f48d5b82ae82013da1e5b43aaaad41ee9bd3d0cf803048efc0a70286
   ast (2.4.3) sha256=954615157c1d6a382bc27d690d973195e79db7f55e9765ac7c481c60bdb4d383
   base64 (0.3.0) sha256=27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b

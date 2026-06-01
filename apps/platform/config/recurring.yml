@@ -1,0 +1,43 @@
+# NOTE: Dispatcher jobs run according to their cron schedule below, but the actual
+# frequency of the jobs they dispatch is configurable in admin/configs. For example,
+# a dispatcher running every 30 minutes doesn't mean the underlying job executes
+# every 30 minutes — the dispatcher checks eligibility based on configured intervals.
+
+contract_event_poller:
+  class: ContractEventPollerDispatcherJob
+  schedule: every 1 minute
+  description: "Dispatch polling jobs for all active contracts"
+
+contract_cache_update:
+  class: ContractCacheUpdateDispatcherJob
+  schedule: every day at 3am
+  description: "Daily sync of contract cache values for all active contracts"
+
+harvest:
+  class: HarvestDispatcherJob
+  schedule: every 5 minutes
+  description: "Check and trigger harvest on eligible yield contracts (interval configured via harvest_interval_hours)"
+
+clear_solid_queue_finished_jobs:
+  command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
+  schedule: every hour at minute 12
+
+allocate_referral_rewards:
+  class: AllocateReferralRewardsJob
+  schedule: every Sunday at 2am
+  description: "Allocate weekly referral rewards to the RewardsDistributor contract"
+
+weekly_contract_snapshot_collection:
+  class: WeeklyContractSnapshotCollectionJob
+  schedule: every Monday at 4am
+  description: "Collect weekly yield and price snapshots for all active contracts (input for trailing APY at query time)"
+
+apy_cache_warm:
+  class: ApyCacheWarmJob
+  schedule: every 10 minutes
+  description: "Pre-warm trailing APY caches for all active contracts (7/30/90-day windows)"
+
+translation_invalidation:
+  class: TranslationInvalidationJob
+  schedule: every 30 seconds
+  description: "Deliver pending translation invalidation events to marketing site"

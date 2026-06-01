@@ -1,0 +1,33 @@
+# frozen_string_literal: true
+
+# == Schema Information
+#
+# Table name: configs
+# Database name: primary
+#
+#  id              :bigint           not null, primary key
+#  description     :string
+#  name            :string           not null
+#  possible_values :text             default([]), is an Array
+#  tag             :string
+#  value           :string           not null
+#  created_at      :datetime         not null
+#  updated_at      :datetime         not null
+#
+# Indexes
+#
+#  index_configs_on_name  (name) UNIQUE
+#  index_configs_on_tag   (tag)
+#
+referral_percentage_10:
+  name: "referral_reward_percentage_bps"
+  value: "1000"
+  description: "Referral reward percentage in basis points (10%)"
+
+rewards_distributor_address:
+  name: "rewards_distributor_address"
+  value: "0x0000000000000000000000000000000000000001"
+
+reward_token_address:
+  name: "reward_token_address"
+  value: "0x0000000000000000000000000000000000000002"

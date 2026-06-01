@@ -1,0 +1,46 @@
+#!/usr/bin/env sh
+
+export PORT="${PORT:-3000}"
+
+# Prevent libpq from probing Kerberos/GSS credentials after fork(),
+# which triggers a SIGSEGV on macOS due to XPC not being fork-safe.
+export PGGSSENCMODE="${PGGSSENCMODE:-disable}"
+
+# Derive Vite dev-server port from Rails port (3000→3036, 4000→4036, etc.)
+if [ -z "$VITE_RUBY_PORT" ]; then
+  VITE_RUBY_PORT=$(( (PORT / 1000) * 1000 + 36 ))
+  export VITE_RUBY_PORT
+fi
+
+# Neutralise any stale .env left over from the old env setups.
+# Doppler is the source of truth; process managers that
+# auto-load .env (hivemind, overmind, foreman) would otherwise inject
+# outdated secrets before `doppler run --preserve-env` executes.
+if [ -f .env ]; then
+  printf '\033[33m[bin/dev] Removing stale .env — Doppler is the source of truth.\033[0m\n'
+  rm -f .env
+fi
+
+# Per-developer overrides (not managed by Doppler)
+if [ -f .env.local ]; then
+  set -a
+  . .env.local
+  set +a
+fi
+
+if command -v overmind 1> /dev/null 2>&1
+then
+  OVERMIND_SKIP_ENV=1 exec overmind start -f Procfile.dev "$@"
+fi
+
+if command -v hivemind 1> /dev/null 2>&1
+then
+  exec hivemind Procfile.dev "$@"
+fi
+
+if gem list --no-installed --exact --silent foreman; then
+  echo "Installing foreman..."
+  gem install foreman
+fi
+
+exec foreman start -f Procfile.dev -e /dev/null "$@"

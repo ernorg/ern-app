@@ -1,0 +1,19 @@
+{
+	"$schema": "../../node_modules/@biomejs/biome/configuration_schema.json",
+	"root": false,
+	"extends": ["ultracite/biome/react"],
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
+	},
+	"files": {
+		"includes": [
+			"**/*",
+			"!!contracts",
+			"!!subgraphs",
+			"!!vendor",
+			"!!app/frontend/wagmi.generated.ts"
+		]
+	}
+}

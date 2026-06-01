@@ -1,0 +1,25 @@
+#!/usr/bin/env sh
+
+# Prevent committing decrypted .env files
+# Encrypted values start with "encrypted:" — plaintext values do not
+STAGED_ENV=$(git diff --cached --name-only --diff-filter=ACM | grep '\.env$' || true)
+
+if [ -n "$STAGED_ENV" ]; then
+  for file in $STAGED_ENV; do
+    # Only check files that have a DOTENV_PUBLIC_KEY (i.e., managed by dotenvx)
+    if git show ":$file" | grep -q "DOTENV_PUBLIC_KEY"; then
+      # Find lines that are: not comments, not empty, not DOTENV_PUBLIC_KEY, have a value, and value doesn't start with encrypted:
+      LEAKED=$(git show ":$file" | grep -v '^[[:space:]]*#' | grep -v '^[[:space:]]*$' | grep -v '^DOTENV_PUBLIC_KEY=' | grep '=' | grep -v '=encrypted:' | grep -v '=$' || true)
+      if [ -n "$LEAKED" ]; then
+        echo "ERROR: Decrypted secrets detected in staged file: $file"
+        echo ""
+        echo "  Re-encrypt before committing:"
+        echo "    bunx dotenvx encrypt -fk .env.keys -f $file"
+        echo ""
+        exit 1
+      fi
+    fi
+  done
+fi
+
+bunx lint-staged

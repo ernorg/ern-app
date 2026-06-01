@@ -1,0 +1,45 @@
+node_modules
+.git
+.next
+dist
+build
+storybook-static
+.turbo
+*.log
+.env*
+!.env.example
+.DS_Store
+coverage
+.vscode
+
+# Git worktrees (local only, can be very large)
+.worktrees
+
+# Claude Code data
+.claude
+
+# Platform (not needed for bot/api/cms Docker builds, except contracts for anvil-testnet)
+apps/platform
+!apps/platform/contracts
+
+# Documentation and plans
+docs
+
+# Storybook docs app
+apps/docs
+
+# Marketing (deployed on Vercel, not Railway)
+apps/marketing
+
+# Tools web (deployed on Vercel, not Railway)
+apps/tools-web
+
+# IDE and editor config
+.idea
+*.swp
+*.swo
+
+# Test artifacts
+__tests__
+*.test.ts
+*.spec.ts

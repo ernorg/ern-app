@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+#
+# Usage:
+#   bin/worktree-remove [--force] <branch-name>
+#
+# Removes a git worktree created by bin/worktree and cleans up its directory.
+# If the worktree has uncommitted changes, the script aborts unless --force is passed.
+#
+# Arguments:
+#   --force       Remove even if the worktree has uncommitted changes
+#   branch-name   Name of the branch / worktree directory to remove
+#
+set -euo pipefail
+
+FORCE=false
+if [ "${1:-}" = "--force" ]; then
+  FORCE=true
+  shift
+fi
+
+if [ $# -lt 1 ]; then
+  echo "Usage: bin/worktree-remove [--force] <branch-name>" >&2
+  exit 1
+fi
+
+BRANCH="$1"
+
+# Resolve the absolute root of the main git repository
+MAIN_WORKTREE="$(cd "$(git rev-parse --git-common-dir)/.." && pwd -P)"
+
+WORKTREE_PATH="$MAIN_WORKTREE/.worktrees/$BRANCH"
+
+if [ ! -d "$WORKTREE_PATH" ]; then
+  echo "Worktree not found at $WORKTREE_PATH"
+  exit 1
+fi
+
+# Check for uncommitted changes unless --force was passed
+if [ "$FORCE" = false ] && [ -n "$(git -C "$WORKTREE_PATH" status --porcelain)" ]; then
+  echo "Worktree has uncommitted changes. Commit/stash or pass --force to remove anyway."
+  exit 1
+fi
+
+echo "Removing worktree at $WORKTREE_PATH..."
+if [ "$FORCE" = true ]; then
+  git worktree remove --force "$WORKTREE_PATH"
+else
+  git worktree remove "$WORKTREE_PATH"
+fi
+
+# Clean up if directory still exists
+if [ -d "$WORKTREE_PATH" ]; then
+  echo "Cleaning up remaining files..."
+  if command -v trash >/dev/null 2>&1; then
+    trash -- "$WORKTREE_PATH"
+  else
+    echo "trash command is required to clean up $WORKTREE_PATH" >&2
+    exit 1
+  fi
+fi
+
+# Prune stale worktree references
+git worktree prune
+
+echo ""
+echo "Remaining worktrees:"
+git worktree list

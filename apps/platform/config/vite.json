@@ -1,0 +1,23 @@
+{
+	"all": {
+		"sourceCodeDir": "app/frontend",
+		"entrypointsDir": "entrypoints",
+		"watchAdditionalPaths": ["app/frontend/**/*", "abis/**/*"],
+		"packageManager": "bun"
+	},
+	"development": {
+		"autoBuild": true,
+		"publicOutputDir": "vite-dev",
+		"port": 3036
+	},
+	"test": {
+		"autoBuild": true,
+		"publicOutputDir": "vite-test",
+		"port": 3037
+	},
+	"production": {
+		"autoBuild": true,
+		"publicOutputDir": "vite",
+		"manifest": true
+	}
+}

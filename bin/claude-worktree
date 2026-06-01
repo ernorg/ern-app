@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+#
+# Usage:
+#   bin/claude-worktree <branch-name> [base-branch] [-- <extra-claude-args...>]
+#
+set -euo pipefail
+
+if [ $# -lt 1 ]; then
+  echo "Usage: bin/claude-worktree <branch-name> [base-branch] [-- <extra-claude-args...>]" >&2
+  exit 1
+fi
+
+BRANCH="$1"
+shift
+
+BASE_BRANCH="main"
+CLAUDE_ARGS=()
+
+if [ $# -gt 0 ] && [ "$1" != "--" ] && [[ "$1" != -* ]]; then
+  BASE_BRANCH="$1"
+  shift
+fi
+
+if [ "${1:-}" = "--" ]; then
+  shift
+fi
+
+CLAUDE_ARGS=("$@")
+
+MAIN_WORKTREE="$(cd "$(git rev-parse --git-common-dir)/.." && pwd -P)"
+WORKTREE_PATH="$MAIN_WORKTREE/.worktrees/$BRANCH"
+
+"$MAIN_WORKTREE/bin/worktree" "$BRANCH" "$BASE_BRANCH"
+cd "$WORKTREE_PATH"
+if [ "${#CLAUDE_ARGS[@]}" -eq 0 ]; then
+  exec claude --add-dir "$MAIN_WORKTREE"
+fi
+
+exec claude --add-dir "$MAIN_WORKTREE" "${CLAUDE_ARGS[@]}"

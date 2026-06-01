@@ -1,0 +1,34 @@
+# Anvil mainnet-fork RPC for staging
+#
+# Deployment:
+#   1. Push the branch containing apps/anvil-testnet/
+#   2. In Render Dashboard: New > Blueprint > connect this repo
+#   3. Set FORK_URL secret to a mainnet archive RPC (e.g. Alchemy, Infura)
+#   4. Optionally set FORK_BLOCK to pin a specific block number
+#   5. Deploy and verify:
+#        curl https://SERVICE.onrender.com/health
+#        curl -X POST -H "content-type: application/json" \
+#          -d '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' \
+#          https://SERVICE.onrender.com
+#
+# Notes:
+#   - Chain ID is Anvil default 31337; staging wallets/frontend must match
+#   - State is ephemeral; redeploys reset the fork from FORK_BLOCK (or latest)
+#   - V2 contracts (QA.s.sol) are deployed on startup
+#   - No auth; treat the URL as a secret
+
+services:
+  - type: web
+    name: anvil-mainnet-fork
+    runtime: docker
+    rootDir: .
+    dockerfilePath: ./apps/anvil-testnet/Dockerfile
+    dockerContext: .
+    region: frankfurt
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: FORK_URL
+        sync: false
+      - key: FORK_BLOCK
+        value: ""

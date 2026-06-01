@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": ["ultracite/biome/core"],
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "files": {
+    "includes": [
+      "**/*",
+      "!!apps/_archive",
+      "!!**/payload-types.ts",
+      "!!**/routeTree.gen.ts",
+      "!!apps/cms/src/app/*/admin/importMap.js"
+    ]
+  }
+}

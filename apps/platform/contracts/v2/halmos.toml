@@ -1,0 +1,13 @@
+[global]
+# Only run check_ prefixed functions (Halmos convention)
+function = "check_"
+
+# Bound loop iterations (provider arrays are 2-3 elements)
+loop = 4
+
+# Solver timeouts (milliseconds)
+solver-timeout-assertion = 300000
+solver-timeout-branching = 300000
+
+# Use generic storage layout to support proxy contracts
+storage-layout = "generic"

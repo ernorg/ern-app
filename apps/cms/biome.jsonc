@@ -1,0 +1,13 @@
+{
+	"$schema": "../../node_modules/@biomejs/biome/configuration_schema.json",
+	"root": false,
+	"extends": ["ultracite/biome/react", "ultracite/biome/next"],
+	"files": {
+		"includes": [
+			"**/*",
+			"!!src/payload-types.ts",
+			"!!src/migrations/*",
+			"!!src/app/*/admin/importMap.js"
+		]
+	}
+}

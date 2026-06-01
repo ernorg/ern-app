@@ -1,0 +1,67 @@
+# Conventional Commits Setup
+
+This project uses Conventional Commits for commit messages.
+
+## Format
+
+```
+<type>(<scope>): <subject>
+
+<body>
+
+<footer>
+```
+
+## Types
+
+- `feat`: A new feature
+- `fix`: A bug fix
+- `docs`: Documentation only changes
+- `style`: Code style changes (formatting, etc.)
+- `refactor`: Code refactoring
+- `perf`: Performance improvements
+- `test`: Adding or updating tests
+- `build`: Build system or dependency changes
+- `ci`: CI configuration changes
+- `chore`: Other changes that don't modify src or test files
+- `revert`: Reverts a previous commit
+
+## Examples
+
+```
+feat(dashboard): add deposit functionality
+fix(wagmi): resolve CORS error with llamarpc endpoint
+docs(readme): update setup instructions
+style(components): format code with biome
+refactor(hooks): simplify useYieldData hook
+perf(api): optimize price data fetching
+test(components): add tests for BalanceCard
+build(deps): update next.js to 15.5.4
+ci(github): add commitlint workflow
+chore(config): update tsconfig paths
+```
+
+## Scope (Optional)
+
+Scopes help clarify what part of the codebase is affected:
+- Component names: `dashboard`, `price-chart`, `deposit-tab`
+- Areas: `api`, `wagmi`, `hooks`, `lib`
+- Features: `deposit`, `withdraw`, `yield`
+
+## Installation
+
+After running `bun install`, Husky will automatically set up the git hooks.
+
+To manually initialize Husky:
+```bash
+bun run prepare
+```
+
+## Bypassing (Not Recommended)
+
+If you need to bypass commitlint (not recommended):
+```bash
+git commit --no-verify -m "your message"
+```
+
+

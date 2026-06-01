@@ -1,0 +1,3 @@
+web: doppler run --preserve-env -- bin/rails s -p ${PORT:-3000}
+vite: doppler run --preserve-env -- bin/vite dev
+jobs: doppler run --preserve-env -- bin/rails solid_queue:start

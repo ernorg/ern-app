@@ -1,0 +1,8 @@
+{
+  "mainnet": {
+    "Ern": {
+      "address": "0x226455a82e30ff05e68b37b99c59e503104ba84b",
+      "startBlock": 23825700
+    }
+  }
+}

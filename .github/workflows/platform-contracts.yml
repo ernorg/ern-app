@@ -1,0 +1,76 @@
+name: "Platform: Contracts V1"
+
+on:
+  push:
+    branches: [main]
+    tags: ["*"]
+    paths:
+      - "apps/platform/contracts/v1/**"
+      - "apps/platform/wagmi.config.ts"
+      - ".github/workflows/platform-contracts.yml"
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - "apps/platform/contracts/v1/**"
+      - "apps/platform/wagmi.config.ts"
+      - ".github/workflows/platform-contracts.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  v1:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/platform/contracts/v1
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@8789b3e21e6c11b2697f5eb56eddae542f746c10
+        with:
+          version: nightly
+
+      - run: forge soldeer install
+      - run: forge build --sizes
+      - run: forge lint
+      - run: forge test -vvv
+
+  wagmi-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/platform
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@8789b3e21e6c11b2697f5eb56eddae542f746c10
+        with:
+          version: nightly
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: latest
+
+      - name: Install JS dependencies
+        run: bun install
+
+      - name: Install Solidity dependencies
+        run: |
+          (cd contracts/v1 && forge soldeer install --clean) &
+          (cd contracts/v2 && forge soldeer install --clean) &
+          wait
+
+      - name: Generate wagmi bindings
+        run: bunx wagmi generate
+
+      - name: Check for uncommitted changes
+        run: git diff --exit-code app/frontend/wagmi.generated.ts

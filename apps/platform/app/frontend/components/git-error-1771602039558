@@ -1,0 +1,634 @@
+> git -c user.useConfigOnly=true commit --quiet --allow-empty-message --file -
+[STARTED] Backing up original state...
+[COMPLETED] Backed up original state in git stash (dba4ec0)
+[STARTED] Hiding unstaged changes to partially staged files...
+[COMPLETED] Hiding unstaged changes to partially staged files...
+[STARTED] Running tasks for staged files...
+[STARTED] package.json — 118 files
+[STARTED] *.{js,jsx,ts,tsx,json,css,md,mdx} — 109 files
+[STARTED] ultracite fix
+[FAILED] ultracite fix [FAILED]
+[FAILED] ultracite fix [FAILED]
+[COMPLETED] Running tasks for staged files...
+[STARTED] Applying modifications from tasks...
+[SKIPPED] Skipped because of errors from tasks.
+[STARTED] Restoring unstaged changes...
+[SKIPPED] Skipped because of errors from tasks.
+[STARTED] Reverting to original state because of errors...
+[COMPLETED] Reverting to original state because of errors...
+[STARTED] Cleaning up temporary files...
+[COMPLETED] Cleaning up temporary files...
+
+✖ ultracite fix:
+apps/platform/app/frontend/components/welcome-overlay.tsx:19:2 lint/suspicious/noDocumentCookie ━━━━━━━━━━
+
+  ! Direct assigning to document.cookie is not recommended.
+  
+    17 │ 	const expires = new Date(Date.now() + days * 864e5).toUTCString();
+    18 │ 	const secure = window.isSecureContext ? "; Secure" : "";
+  > 19 │ 	document.cookie = `${name}=${value}; expires=${expires}; path=/; SameSite=Lax${secure}`;
+       │ 	^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    20 │ }
+    21 │ 
+  
+  i Consider using the Cookie Store API.
+  
+
+apps/platform/app/frontend/entrypoints/inertia.tsx:15:35 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    13 │ 		const page = pages[`../pages/${name}.tsx`] as
+    14 │ 			| {
+  > 15 │ 					default: React.ComponentType<any> & {
+       │ 					                             ^^^
+    16 │ 						layout?: (page: React.ReactNode) => React.ReactNode;
+    17 │ 					};
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+
+apps/platform/app/frontend/lib/supply-apy.ts:97:6 lint/suspicious/noGlobalIsNan  FIXABLE  ━━━━━━━━━━
+
+  ! isNaN is unsafe. It attempts a type coercion. Use Number.isNaN instead.
+  
+    95 │ function parseApy(apyString: string): number {
+    96 │ 	const value = parseFloat(apyString);
+  > 97 │ 	if (isNaN(value)) return 0;
+       │ 	    ^^^^^
+    98 │ 	// Convert decimal to percentage (0.0341 -> 3.41)
+    99 │ 	return value * 100;
+  
+  i See the MDN documentation for more details.
+  
+  i Unsafe fix: Use Number.isNaN instead.
+  
+     95  95 │   function parseApy(apyString: string): number {
+     96  96 │   	const value = parseFloat(apyString);
+     97     │ - → if·(isNaN(value))·return·0;
+         97 │ + → if·(Number.isNaN(value))·return·0;
+     98  98 │   	// Convert decimal to percentage (0.0341 -> 3.41)
+     99  99 │   	return value * 100;
+  
+
+apps/platform/app/frontend/onchain/hooks/use-transaction-flow.ts:187:17 lint/style/noNonNullAssertion ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    185 │ 					try {
+    186 │ 						const approvalHash = await approveAsync({
+  > 187 │ 							address: config.tokenAddress!,
+        │ 							         ^^^^^^^^^^^^^^^^^^^^
+    188 │ 							args: [config.spenderAddress!, config.requiredAmount!],
+    189 │ 						});
+  
+
+apps/platform/app/frontend/components/deposit-withdraw/withdraw-card.tsx:366:21 lint/correctness/useExhaustiveDependencies ━━━━━━━━━━
+
+  × getWithdrawableAmountRaw changes on every re-render and should not be used as a hook dependency.
+  
+    364 │ 	const handleWithdrawMax = useCallback(() => {
+    365 │ 		setWithdrawAmount(getWithdrawableAmountRaw(withdrawAsset));
+  > 366 │ 	}, [withdrawAsset, getWithdrawableAmountRaw]);
+        │ 	                   ^^^^^^^^^^^^^^^^^^^^^^^^
+    367 │ 
+    368 │ 	// Reset flow when asset changes (intentionally omit withdrawFlow to avoid infinite loop)
+  
+  i To fix this, wrap the definition of getWithdrawableAmountRaw in its own useCallback() hook.
+  
+
+apps/platform/app/frontend/components/deposit-withdraw/withdraw-card.tsx:375:2 lint/correctness/useExhaustiveDependencies  FIXABLE  ━━━━━━━━━━
+
+  × This hook does not specify its dependency on chainId.
+  
+    374 │ 	// Handle success (only when withdraw/claim completes)
+  > 375 │ 	useEffect(() => {
+        │ 	^^^^^^^^^
+    376 │ 		if (withdrawFlow.state.status === "success" && withdrawFlow.hash) {
+    377 │ 			const t = translations.transaction.toast;
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    376 │ 		if (withdrawFlow.state.status === "success" && withdrawFlow.hash) {
+    377 │ 			const t = translations.transaction.toast;
+  > 378 │ 			const explorerUrl = getExplorerTxUrl(withdrawFlow.hash, chainId);
+        │ 			                                                        ^^^^^^^
+    379 │ 
+    380 │ 			// Track success event
+  
+  i React relies on hook dependencies to determine when to re-compute Effects.
+    Failing to specify dependencies can result in Effects not updating correctly when state changes.
+    These "stale closures" are a common source of surprising bugs.
+  
+  i Unsafe fix: Add the missing dependency to the list.
+  
+    447 │ → },·[withdrawFlow.state.status,·withdrawFlow.hash,·withdrawAsset,·chainId]);
+        │                                                                  +++++++++   
+
+apps/platform/app/frontend/components/deposit-withdraw/withdraw-card.tsx:375:2 lint/correctness/useExhaustiveDependencies  FIXABLE  ━━━━━━━━━━
+
+  × This hook does not specify its dependency on onTransactionComplete.
+  
+    374 │ 	// Handle success (only when withdraw/claim completes)
+  > 375 │ 	useEffect(() => {
+        │ 	^^^^^^^^^
+    376 │ 		if (withdrawFlow.state.status === "success" && withdrawFlow.hash) {
+    377 │ 			const t = translations.transaction.toast;
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    430 │ 			claimableAtWithdrawRef.current = null;
+    431 │ 			setWithdrawAmount("");
+  > 432 │ 			onTransactionComplete?.({
+        │ 			^^^^^^^^^^^^^^^^^^^^^
+    433 │ 				type: withdrawAsset === "wBTC" ? "yield_claimed" : "withdraw",
+    434 │ 				amount: completedAmount,
+  
+  i React relies on hook dependencies to determine when to re-compute Effects.
+    Failing to specify dependencies can result in Effects not updating correctly when state changes.
+    These "stale closures" are a common source of surprising bugs.
+  
+  i Unsafe fix: Add the missing dependency to the list.
+  
+    447 │ → },·[withdrawFlow.state.status,·withdrawFlow.hash,·withdrawAsset,·onTransactionComplete]);
+        │                                                                  +++++++++++++++++++++++   
+
+apps/platform/app/frontend/components/deposit-withdraw/withdraw-card.tsx:375:2 lint/correctness/useExhaustiveDependencies  FIXABLE  ━━━━━━━━━━
+
+  × This hook does not specify its dependency on withdrawAmount.
+  
+    374 │ 	// Handle success (only when withdraw/claim completes)
+  > 375 │ 	useEffect(() => {
+        │ 	^^^^^^^^^
+    376 │ 		if (withdrawFlow.state.status === "success" && withdrawFlow.hash) {
+    377 │ 			const t = translations.transaction.toast;
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    425 │ 				withdrawAsset === "wBTC"
+    426 │ 					? parseFloat(earnedWbtcFormatted)
+  > 427 │ 					: parseFloat(withdrawAmount);
+        │ 					             ^^^^^^^^^^^^^^
+    428 │ 			const completedAsset = withdrawAsset ?? "";
+    429 │ 			const claimedAmount = claimableAtWithdrawRef.current;
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    400 │ 						)
+    401 │ 					: t.withdraw_success
+  > 402 │ 							.replace("%{amount}", withdrawAmount)
+        │ 							                      ^^^^^^^^^^^^^^
+    403 │ 							.replace("%{asset}", withdrawAsset ?? "");
+    404 │ 
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    397 │ 					? t.claim_success.replace(
+    398 │ 							"%{amount}",
+  > 399 │ 							withdrawAmount || earnedWbtcFormatted,
+        │ 							^^^^^^^^^^^^^^
+    400 │ 						)
+    401 │ 					: t.withdraw_success
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    388 │ 				trackEvent(EVENTS.WITHDRAW_SUCCESS, {
+    389 │ 					asset: withdrawAsset,
+  > 390 │ 					amount: withdrawAmount,
+        │ 					        ^^^^^^^^^^^^^^
+    391 │ 					tx_hash: withdrawFlow.hash,
+    392 │ 				});
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    382 │ 				trackEvent(EVENTS.YIELD_CLAIMED, {
+    383 │ 					asset: "wBTC",
+  > 384 │ 					amount: withdrawAmount || earnedWbtcFormatted,
+        │ 					        ^^^^^^^^^^^^^^
+    385 │ 					tx_hash: withdrawFlow.hash,
+    386 │ 				});
+  
+  i React relies on hook dependencies to determine when to re-compute Effects.
+    Failing to specify dependencies can result in Effects not updating correctly when state changes.
+    These "stale closures" are a common source of surprising bugs.
+  
+  i Unsafe fix: Add the missing dependency to the list.
+  
+    447 │ → },·[withdrawFlow.state.status,·withdrawFlow.hash,·withdrawAsset,·withdrawAmount]);
+        │                                                                  ++++++++++++++++   
+
+apps/platform/app/frontend/components/deposit-withdraw/withdraw-card.tsx:375:2 lint/correctness/useExhaustiveDependencies  FIXABLE  ━━━━━━━━━━
+
+  × This hook does not specify its dependency on translations.transaction.toast.
+  
+    374 │ 	// Handle success (only when withdraw/claim completes)
+  > 375 │ 	useEffect(() => {
+        │ 	^^^^^^^^^
+    376 │ 		if (withdrawFlow.state.status === "success" && withdrawFlow.hash) {
+    377 │ 			const t = translations.transaction.toast;
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    375 │ 	useEffect(() => {
+    376 │ 		if (withdrawFlow.state.status === "success" && withdrawFlow.hash) {
+  > 377 │ 			const t = translations.transaction.toast;
+        │ 			          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    378 │ 			const explorerUrl = getExplorerTxUrl(withdrawFlow.hash, chainId);
+    379 │ 
+  
+  i React relies on hook dependencies to determine when to re-compute Effects.
+    Failing to specify dependencies can result in Effects not updating correctly when state changes.
+    These "stale closures" are a common source of surprising bugs.
+  
+  i Unsafe fix: Add the missing dependency to the list.
+  
+    447 │ → },·[withdrawFlow.state.status,·withdrawFlow.hash,·withdrawAsset,·translations.transaction.toast]);
+        │                                                                  ++++++++++++++++++++++++++++++++   
+
+apps/platform/app/frontend/components/deposit-withdraw/withdraw-card.tsx:375:2 lint/correctness/useExhaustiveDependencies  FIXABLE  ━━━━━━━━━━
+
+  × This hook does not specify its dependency on earnedWbtcFormatted.
+  
+    374 │ 	// Handle success (only when withdraw/claim completes)
+  > 375 │ 	useEffect(() => {
+        │ 	^^^^^^^^^
+    376 │ 		if (withdrawFlow.state.status === "success" && withdrawFlow.hash) {
+    377 │ 			const t = translations.transaction.toast;
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    424 │ 			const completedAmount =
+    425 │ 				withdrawAsset === "wBTC"
+  > 426 │ 					? parseFloat(earnedWbtcFormatted)
+        │ 					             ^^^^^^^^^^^^^^^^^^^
+    427 │ 					: parseFloat(withdrawAmount);
+    428 │ 			const completedAsset = withdrawAsset ?? "";
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    397 │ 					? t.claim_success.replace(
+    398 │ 							"%{amount}",
+  > 399 │ 							withdrawAmount || earnedWbtcFormatted,
+        │ 							                  ^^^^^^^^^^^^^^^^^^^
+    400 │ 						)
+    401 │ 					: t.withdraw_success
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    382 │ 				trackEvent(EVENTS.YIELD_CLAIMED, {
+    383 │ 					asset: "wBTC",
+  > 384 │ 					amount: withdrawAmount || earnedWbtcFormatted,
+        │ 					                          ^^^^^^^^^^^^^^^^^^^
+    385 │ 					tx_hash: withdrawFlow.hash,
+    386 │ 				});
+  
+  i React relies on hook dependencies to determine when to re-compute Effects.
+    Failing to specify dependencies can result in Effects not updating correctly when state changes.
+    These "stale closures" are a common source of surprising bugs.
+  
+  i Unsafe fix: Add the missing dependency to the list.
+  
+    447 │ → },·[withdrawFlow.state.status,·withdrawFlow.hash,·withdrawAsset,·earnedWbtcFormatted]);
+        │                                                                  +++++++++++++++++++++   
+
+apps/platform/app/frontend/components/deposit-withdraw/withdraw-card.tsx:375:2 lint/correctness/useExhaustiveDependencies  FIXABLE  ━━━━━━━━━━
+
+  × This hook does not specify its dependency on refetchAll.
+  
+    374 │ 	// Handle success (only when withdraw/claim completes)
+  > 375 │ 	useEffect(() => {
+        │ 	^^^^^^^^^
+    376 │ 		if (withdrawFlow.state.status === "success" && withdrawFlow.hash) {
+    377 │ 			const t = translations.transaction.toast;
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    421 │ 			}
+    422 │ 
+  > 423 │ 			refetchAll();
+        │ 			^^^^^^^^^^
+    424 │ 			const completedAmount =
+    425 │ 				withdrawAsset === "wBTC"
+  
+  i React relies on hook dependencies to determine when to re-compute Effects.
+    Failing to specify dependencies can result in Effects not updating correctly when state changes.
+    These "stale closures" are a common source of surprising bugs.
+  
+  i Unsafe fix: Add the missing dependency to the list.
+  
+    447 │ → },·[withdrawFlow.state.status,·withdrawFlow.hash,·withdrawAsset,·refetchAll]);
+        │                                                                  ++++++++++++   
+
+apps/platform/app/frontend/components/deposit-withdraw/withdraw-card.tsx:450:2 lint/correctness/useExhaustiveDependencies  FIXABLE  ━━━━━━━━━━
+
+  × This hook does not specify its dependency on errorTranslations.
+  
+    449 │ 	// Handle errors with animation
+  > 450 │ 	useEffect(() => {
+        │ 	^^^^^^^^^
+    451 │ 		if (withdrawFlow.isError && withdrawFlow.errorKey) {
+    452 │ 			const errorMessage =
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    451 │ 		if (withdrawFlow.isError && withdrawFlow.errorKey) {
+    452 │ 			const errorMessage =
+  > 453 │ 				errorTranslations[withdrawFlow.errorKey as keyof ErrorTranslations];
+        │ 				^^^^^^^^^^^^^^^^^
+    454 │ 			if (errorMessage && withdrawFlow.errorKey !== "user_rejected") {
+    455 │ 				toast.error(translations.transaction.toast.transaction_failed, {
+  
+  i React relies on hook dependencies to determine when to re-compute Effects.
+    Failing to specify dependencies can result in Effects not updating correctly when state changes.
+    These "stale closures" are a common source of surprising bugs.
+  
+  i Unsafe fix: Add the missing dependency to the list.
+  
+    460 │ → },·[withdrawFlow.isError,·withdrawFlow.errorKey,·errorTranslations]);
+        │                                                  +++++++++++++++++++   
+
+apps/platform/app/frontend/components/deposit-withdraw/withdraw-card.tsx:450:2 lint/correctness/useExhaustiveDependencies  FIXABLE  ━━━━━━━━━━
+
+  × This hook does not specify its dependency on translations.transaction.toast.transaction_failed.
+  
+    449 │ 	// Handle errors with animation
+  > 450 │ 	useEffect(() => {
+        │ 	^^^^^^^^^
+    451 │ 		if (withdrawFlow.isError && withdrawFlow.errorKey) {
+    452 │ 			const errorMessage =
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    453 │ 				errorTranslations[withdrawFlow.errorKey as keyof ErrorTranslations];
+    454 │ 			if (errorMessage && withdrawFlow.errorKey !== "user_rejected") {
+  > 455 │ 				toast.error(translations.transaction.toast.transaction_failed, {
+        │ 				            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    456 │ 					description: errorMessage,
+    457 │ 				});
+  
+  i React relies on hook dependencies to determine when to re-compute Effects.
+    Failing to specify dependencies can result in Effects not updating correctly when state changes.
+    These "stale closures" are a common source of surprising bugs.
+  
+  i Unsafe fix: Add the missing dependency to the list.
+  
+    460 │ → },·[withdrawFlow.isError,·withdrawFlow.errorKey,·translations.transaction.toast.transaction_failed]);
+        │                                                  +++++++++++++++++++++++++++++++++++++++++++++++++++   
+
+apps/platform/app/frontend/components/transaction-history.tsx:241:14 lint/suspicious/noArrayIndexKey ━━━━━━━━━━
+
+  × Avoid using the index of an array as key property in an element.
+  
+    239 │ 						{Array.from({ length: 3 }).map((_, i) => (
+    240 │ 							<div
+  > 241 │ 								key={i}
+        │ 								     ^
+    242 │ 								className="rounded-lg border border-border bg-muted/30 p-4"
+    243 │ 							>
+  
+  i This is the source of the key value.
+  
+    237 │ 					{/* Mobile skeleton */}
+    238 │ 					<div className="space-y-3 md:hidden">
+  > 239 │ 						{Array.from({ length: 3 }).map((_, i) => (
+        │ 						                                   ^
+    240 │ 							<div
+    241 │ 								key={i}
+  
+  i The order of the items may change, and this also affects performances and component state.
+  
+  i Check the React documentation. 
+  
+
+apps/platform/app/frontend/components/transaction-history.tsx:271:14 lint/suspicious/noArrayIndexKey ━━━━━━━━━━
+
+  × Avoid using the index of an array as key property in an element.
+  
+    269 │ 						{Array.from({ length: 3 }).map((_, i) => (
+    270 │ 							<div
+  > 271 │ 								key={i}
+        │ 								     ^
+    272 │ 								className="flex items-center border-b border-border py-3 last:border-0"
+    273 │ 							>
+  
+  i This is the source of the key value.
+  
+    267 │ 							<Skeleton className="ml-auto h-4 w-24" />
+    268 │ 						</div>
+  > 269 │ 						{Array.from({ length: 3 }).map((_, i) => (
+        │ 						                                   ^
+    270 │ 							<div
+    271 │ 								key={i}
+  
+  i The order of the items may change, and this also affects performances and component state.
+  
+  i Check the React documentation. 
+  
+
+apps/platform/app/frontend/components/wallet-sync.tsx:168:2 lint/correctness/useExhaustiveDependencies  FIXABLE  ━━━━━━━━━━
+
+  × This hook does not specify its dependency on getTurnstileToken.
+  
+    166 │ 	};
+    167 │ 
+  > 168 │ 	useEffect(() => {
+        │ 	^^^^^^^^^
+    169 │ 		const wasConnected = wasConnectedRef.current;
+    170 │ 		const isNowConnected = isConnected && !!address;
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    212 │ 			await waitForTurnstile();
+    213 │ 			// Get Turnstile token (returns null in development or if not configured)
+  > 214 │ 			const turnstileToken = await getTurnstileToken();
+        │ 			                             ^^^^^^^^^^^^^^^^^
+    215 │ 
+    216 │ 			// Call the API to create or get the wallet
+  
+  i React relies on hook dependencies to determine when to re-compute Effects.
+    Failing to specify dependencies can result in Effects not updating correctly when state changes.
+    These "stale closures" are a common source of surprising bugs.
+  
+  i Unsafe fix: Add the missing dependency to the list.
+  
+    244 244 │   		createWallet();
+    245 245 │   	}, [
+    246     │ - → → address,
+    247     │ - → → isConnected,
+    248     │ - → → props.turnstile_enabled,
+    249     │ - → → props.turnstile_site_key,
+    250     │ - → → turnstileLoaded,
+    251     │ - → → wallet,
+    252     │ - → → setWallet,
+        246 │ + → → address,·
+        247 │ + → → isConnected,·
+        248 │ + → → props.turnstile_enabled,·
+        249 │ + → → props.turnstile_site_key,·
+        250 │ + → → turnstileLoaded,·
+        251 │ + → → wallet,·
+        252 │ + → → setWallet,·getTurnstileToken
+    253 253 │   	]);
+    254 254 │   
+  
+
+apps/platform/app/frontend/components/wallet-sync.tsx:168:2 lint/correctness/useExhaustiveDependencies  FIXABLE  ━━━━━━━━━━
+
+  × This hook does not specify its dependency on waitForTurnstile.
+  
+    166 │ 	};
+    167 │ 
+  > 168 │ 	useEffect(() => {
+        │ 	^^^^^^^^^
+    169 │ 		const wasConnected = wasConnectedRef.current;
+    170 │ 		const isNowConnected = isConnected && !!address;
+  
+  i This dependency is being used here, but is not specified in the hook dependency list.
+  
+    210 │ 		// Get Turnstile token then create wallet
+    211 │ 		const createWallet = async () => {
+  > 212 │ 			await waitForTurnstile();
+        │ 			      ^^^^^^^^^^^^^^^^
+    213 │ 			// Get Turnstile token (returns null in development or if not configured)
+    214 │ 			const turnstileToken = await getTurnstileToken();
+  
+  i React relies on hook dependencies to determine when to re-compute Effects.
+    Failing to specify dependencies can result in Effects not updating correctly when state changes.
+    These "stale closures" are a common source of surprising bugs.
+  
+  i Unsafe fix: Add the missing dependency to the list.
+  
+    244 244 │   		createWallet();
+    245 245 │   	}, [
+    246     │ - → → address,
+    247     │ - → → isConnected,
+    248     │ - → → props.turnstile_enabled,
+    249     │ - → → props.turnstile_site_key,
+    250     │ - → → turnstileLoaded,
+    251     │ - → → wallet,
+    252     │ - → → setWallet,
+        246 │ + → → address,·
+        247 │ + → → isConnected,·
+        248 │ + → → props.turnstile_enabled,·
+        249 │ + → → props.turnstile_site_key,·
+        250 │ + → → turnstileLoaded,·
+        251 │ + → → wallet,·
+        252 │ + → → setWallet,·waitForTurnstile
+    253 253 │   	]);
+    254 254 │   
+  
+
+apps/platform/app/frontend/components/wallet-sync.tsx:168:2 lint/correctness/useExhaustiveDependencies  FIXABLE  ━━━━━━━━━━
+
+  × This hook specifies more dependencies than necessary: props.turnstile_enabled, props.turnstile_site_key, turnstileLoaded.
+  
+    166 │ 	};
+    167 │ 
+  > 168 │ 	useEffect(() => {
+        │ 	^^^^^^^^^
+    169 │ 		const wasConnected = wasConnectedRef.current;
+    170 │ 		const isNowConnected = isConnected && !!address;
+  
+  i This dependency can be removed from the list.
+  
+    246 │ 		address,
+    247 │ 		isConnected,
+  > 248 │ 		props.turnstile_enabled,
+        │ 		^^^^^^^^^^^^^^^^^^^^^^^
+    249 │ 		props.turnstile_site_key,
+    250 │ 		turnstileLoaded,
+  
+  i This dependency can be removed from the list.
+  
+    247 │ 		isConnected,
+    248 │ 		props.turnstile_enabled,
+  > 249 │ 		props.turnstile_site_key,
+        │ 		^^^^^^^^^^^^^^^^^^^^^^^^
+    250 │ 		turnstileLoaded,
+    251 │ 		wallet,
+  
+  i This dependency can be removed from the list.
+  
+    248 │ 		props.turnstile_enabled,
+    249 │ 		props.turnstile_site_key,
+  > 250 │ 		turnstileLoaded,
+        │ 		^^^^^^^^^^^^^^^
+    251 │ 		wallet,
+    252 │ 		setWallet,
+  
+  i React relies on hook dependencies to determine when to re-compute Effects.
+    Specifying more dependencies than required can lead to unnecessary re-rendering
+    and degraded performance.
+  
+  i Unsafe fix: Remove the extra dependencies from the list.
+  
+    244 244 │   		createWallet();
+    245 245 │   	}, [
+    246     │ - → → address,
+    247     │ - → → isConnected,
+    248     │ - → → props.turnstile_enabled,
+    249     │ - → → props.turnstile_site_key,
+    250     │ - → → turnstileLoaded,
+    251     │ - → → wallet,
+    252     │ - → → setWallet,
+        246 │ + → → address,·
+        247 │ + → → isConnected,·
+        248 │ + → → wallet,·
+        249 │ + → → setWallet
+    253 250 │   	]);
+    254 251 │   
+  
+
+apps/platform/app/frontend/entrypoints/inertia.tsx:29:5 lint/correctness/noChildrenProp ━━━━━━━━━━━━
+
+  × Avoid passing children using a prop
+  
+    27 │ 		root.render(
+    28 │ 			React.createElement(Providers, {
+  > 29 │ 				children: React.createElement(App, props),
+       │ 				^^^^^^^^
+    30 │ 			}),
+    31 │ 		);
+  
+  i The canonical way to pass children in React is to use additional arguments to React.createElement
+  
+
+apps/platform/app/frontend/pages/admin/audit.tsx:326:34 lint/suspicious/noArrayIndexKey ━━━━━━━━━━━━
+
+  × Avoid using the index of an array as key property in an element.
+  
+    324 │ 														return (
+    325 │ 															<span
+  > 326 │ 																key={`ellipsis-${index}`}
+        │ 																                 ^^^^^
+    327 │ 																className="px-2 text-muted-foreground"
+    328 │ 															>
+  
+  i This is the source of the key value.
+  
+    320 │ 												}
+    321 │ 
+  > 322 │ 												return pages.map((p, index) => {
+        │ 												                     ^^^^^
+    323 │ 													if (p === "...") {
+    324 │ 														return (
+  
+  i The order of the items may change, and this also affects performances and component state.
+  
+  i Check the React documentation. 
+  
+
+Skipped 17 suggested fixes.
+If you wish to apply the suggested (unsafe) fixes, use the command biome check --write --unsafe
+
+The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
+Diagnostics not shown: 14.
+Checked 109 files in 105ms. No fixes applied.
+Found 23 errors.
+Found 8 warnings.
+Found 3 infos.
+check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Some errors were emitted while applying fixes.
+  
+
+husky - pre-commit script failed (code 1)

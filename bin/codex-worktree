@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+#
+# Usage:
+#   bin/codex-worktree <branch-name> [base-branch] [-- <extra-codex-args...>]
+#
+set -euo pipefail
+
+if [ $# -lt 1 ]; then
+  echo "Usage: bin/codex-worktree <branch-name> [base-branch] [-- <extra-codex-args...>]" >&2
+  exit 1
+fi
+
+BRANCH="$1"
+shift
+
+BASE_BRANCH="main"
+CODEX_ARGS=()
+
+if [ $# -gt 0 ] && [ "$1" != "--" ] && [[ "$1" != -* ]]; then
+  BASE_BRANCH="$1"
+  shift
+fi
+
+if [ "${1:-}" = "--" ]; then
+  shift
+fi
+
+CODEX_ARGS=("$@")
+
+MAIN_WORKTREE="$(cd "$(git rev-parse --git-common-dir)/.." && pwd -P)"
+WORKTREE_PATH="$MAIN_WORKTREE/.worktrees/$BRANCH"
+
+"$MAIN_WORKTREE/bin/worktree" "$BRANCH" "$BASE_BRANCH"
+if [ "${#CODEX_ARGS[@]}" -eq 0 ]; then
+  exec codex --cd "$WORKTREE_PATH"
+fi
+
+exec codex --cd "$WORKTREE_PATH" "${CODEX_ARGS[@]}"

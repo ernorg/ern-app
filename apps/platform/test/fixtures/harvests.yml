@@ -1,0 +1,134 @@
+# frozen_string_literal: true
+
+# Standard harvest
+# total_supply: 1000 tokens, reward_bought: 100 tokens, fee_taken: 10 tokens
+# user_rewards = reward_bought - fee_taken - 1 (Solidity rounding reserve)
+# == Schema Information
+#
+# Table name: harvests
+# Database name: primary
+#
+#  id                          :bigint           not null, primary key
+#  block_hash                  :string           not null
+#  block_number                :bigint           not null
+#  block_timestamp             :datetime
+#  contract_address            :string           not null
+#  contract_version            :integer          default(1), not null
+#  cumulative_reward_per_share :string
+#  fee_taken                   :string           not null
+#  harvest_fee_bps             :integer
+#  harvested_providers         :jsonb
+#  reward_bought               :string           not null
+#  stream_duration             :integer
+#  total_supply                :string
+#  transaction_hash            :string           not null
+#  underlying_yield            :string           not null
+#  created_at                  :datetime         not null
+#  updated_at                  :datetime         not null
+#  contract_event_id           :bigint
+#  contract_id                 :bigint
+#
+# Indexes
+#
+#  index_harvests_on_block_number       (block_number)
+#  index_harvests_on_block_timestamp    (block_timestamp)
+#  index_harvests_on_contract_address   (contract_address)
+#  index_harvests_on_contract_event_id  (contract_event_id)
+#  index_harvests_on_contract_id        (contract_id)
+#  index_harvests_on_created_at         (created_at)
+#  index_harvests_on_transaction_hash   (transaction_hash) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (contract_event_id => contract_events.id)
+#  fk_rails_...  (contract_id => contracts.id)
+#
+standard:
+  transaction_hash: "0xaaaa111111111111111111111111111111111111111111111111111111111111"
+  block_hash: "0xbbbb111111111111111111111111111111111111111111111111111111111111"
+  block_number: 1000000
+  contract_address: "0xcccc111111111111111111111111111111111111"
+  underlying_yield: "0"
+  reward_bought: "100000000000000000000"
+  fee_taken: "10000000000000000000"
+  cumulative_reward_per_share: "0"
+  total_supply: "1000000000000000000000"
+  harvest_fee_bps: 1000
+
+# Harvest with no wallet snapshots
+no_snapshots:
+  transaction_hash: "0xaaaa222222222222222222222222222222222222222222222222222222222222"
+  block_hash: "0xbbbb222222222222222222222222222222222222222222222222222222222222"
+  block_number: 1000001
+  contract_address: "0xcccc111111111111111111111111111111111111"
+  underlying_yield: "0"
+  reward_bought: "100000000000000000000"
+  fee_taken: "10000000000000000000"
+  cumulative_reward_per_share: "0"
+  total_supply: "1000000000000000000000"
+  harvest_fee_bps: 1000
+
+# Harvest with zero total supply
+zero_supply:
+  transaction_hash: "0xaaaa333333333333333333333333333333333333333333333333333333333333"
+  block_hash: "0xbbbb333333333333333333333333333333333333333333333333333333333333"
+  block_number: 1000002
+  contract_address: "0xcccc111111111111111111111111111111111111"
+  underlying_yield: "0"
+  reward_bought: "100000000000000000000"
+  fee_taken: "10000000000000000000"
+  cumulative_reward_per_share: "0"
+  total_supply: "0"
+  harvest_fee_bps: 1000
+
+# Harvest with zero user rewards (fee equals reward)
+zero_rewards:
+  transaction_hash: "0xaaaa444444444444444444444444444444444444444444444444444444444444"
+  block_hash: "0xbbbb444444444444444444444444444444444444444444444444444444444444"
+  block_number: 1000003
+  contract_address: "0xcccc111111111111111111111111111111111111"
+  underlying_yield: "0"
+  reward_bought: "10"
+  fee_taken: "10"
+  cumulative_reward_per_share: "0"
+  total_supply: "1000000000000000000000"
+  harvest_fee_bps: 10000
+
+# Harvest with multiple wallets (50% each = 100% total)
+multi_wallet:
+  transaction_hash: "0xaaaa555555555555555555555555555555555555555555555555555555555555"
+  block_hash: "0xbbbb555555555555555555555555555555555555555555555555555555555555"
+  block_number: 1000004
+  contract_address: "0xcccc111111111111111111111111111111111111"
+  underlying_yield: "0"
+  reward_bought: "100000000000000000000"
+  fee_taken: "10000000000000000000"
+  cumulative_reward_per_share: "0"
+  total_supply: "1000000000000000000000"
+  harvest_fee_bps: 1000
+
+# Harvest with 20% harvest fee (2000 BPS)
+high_fee:
+  transaction_hash: "0xaaaa777777777777777777777777777777777777777777777777777777777777"
+  block_hash: "0xbbbb777777777777777777777777777777777777777777777777777777777777"
+  block_number: 1000006
+  contract_address: "0xcccc111111111111111111111111111111111111"
+  underlying_yield: "0"
+  reward_bought: "100000000000000000000"
+  fee_taken: "20000000000000000000"
+  cumulative_reward_per_share: "0"
+  total_supply: "1000000000000000000000"
+  harvest_fee_bps: 2000
+
+# Harvest with tiny balance (reward rounds to zero)
+tiny_balance:
+  transaction_hash: "0xaaaa666666666666666666666666666666666666666666666666666666666666"
+  block_hash: "0xbbbb666666666666666666666666666666666666666666666666666666666666"
+  block_number: 1000005
+  contract_address: "0xcccc111111111111111111111111111111111111"
+  underlying_yield: "0"
+  reward_bought: "100000000000000000000"
+  fee_taken: "10000000000000000000"
+  cumulative_reward_per_share: "0"
+  total_supply: "1000000000000000000000"
+  harvest_fee_bps: 1000

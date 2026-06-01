@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+#
+# Usage:
+#   bin/worktree <branch-name> [base-branch]
+#
+# Creates a new git worktree for the given branch inside .worktrees/,
+# bootstraps it, and prints a `cd` command to switch into it.
+#
+# To cd automatically, source this script:
+#   source bin/worktree <branch-name>
+#
+# Arguments:
+#   branch-name   Name of the branch / worktree directory
+#   base-branch   Remote branch to base the worktree on (default: main)
+#
+if [ -n "${ZSH_VERSION:-}" ]; then
+  # When sourced in zsh, set -e would exit the entire shell on error
+  setopt local_options no_err_exit no_unset pipe_fail
+else
+  set -euo pipefail
+fi
+
+if [ $# -lt 1 ]; then
+  echo "Usage: bin/worktree <branch-name> [base-branch]" >&2
+  exit 1
+fi
+
+BRANCH="$1"
+BASE_BRANCH="${2:-main}"
+
+# Resolve the absolute root of the main git repository
+MAIN_WORKTREE="$(cd "$(git rev-parse --git-common-dir)/.." && pwd -P)"
+
+# New worktree path inside .worktrees/
+WORKTREE_PATH="$MAIN_WORKTREE/.worktrees/$BRANCH"
+
+created_worktree=false
+
+if [ -d "$WORKTREE_PATH" ]; then
+  echo "Worktree already exists at $WORKTREE_PATH"
+else
+  echo "Fetching latest from origin..."
+  git fetch origin "$BASE_BRANCH" --quiet
+  if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
+    echo "Branch $BRANCH already exists; adding worktree at $WORKTREE_PATH..."
+    git worktree add "$WORKTREE_PATH" "$BRANCH"
+  else
+    echo "Creating worktree at $WORKTREE_PATH from origin/$BASE_BRANCH..."
+    git worktree add -b "$BRANCH" "$WORKTREE_PATH" "origin/$BASE_BRANCH"
+  fi
+  created_worktree=true
+fi
+
+# Configure upstream when matching remote branch exists
+if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+  git -C "$WORKTREE_PATH" fetch origin "$BRANCH" --quiet
+  current_upstream="$(git -C "$WORKTREE_PATH" rev-parse --abbrev-ref --symbolic-full-name "${BRANCH}@{u}" 2>/dev/null || true)"
+  if [ "$current_upstream" != "origin/$BRANCH" ]; then
+    if git -C "$WORKTREE_PATH" branch --set-upstream-to="origin/$BRANCH" "$BRANCH" >/dev/null 2>&1; then
+      echo "Set upstream to origin/$BRANCH"
+    else
+      echo "Failed to set upstream to origin/$BRANCH"
+    fi
+  fi
+else
+  echo "No remote branch origin/$BRANCH yet"
+  echo "Run once to enable pull/push tracking:"
+  echo "  git -C \"$WORKTREE_PATH\" push -u origin $BRANCH"
+fi
+
+"$MAIN_WORKTREE/bin/bootstrap-worktree" "$MAIN_WORKTREE" "$WORKTREE_PATH"
+
+echo ""
+
+# Detect if this script is being sourced (works in both bash and zsh)
+_worktree_is_sourced=false
+if [ -n "${ZSH_VERSION:-}" ]; then
+  # In zsh, $0 is the script name when executed, but the shell name when sourced
+  case "$0" in
+    -zsh|zsh|*/zsh) _worktree_is_sourced=true ;;
+  esac
+elif [ -n "${BASH_VERSION:-}" ]; then
+  if [[ "${BASH_SOURCE[0]}" != "${0}" ]]; then
+    _worktree_is_sourced=true
+  fi
+fi
+
+if [ "$_worktree_is_sourced" = true ]; then
+  cd "$WORKTREE_PATH"
+  echo "Worktree ready! (cd'd automatically)"
+else
+  echo "Worktree ready! Run:"
+  echo "  cd $WORKTREE_PATH"
+fi

@@ -1,0 +1,283 @@
+"use client";
+
+import { Menu as MenuPrimitive } from "@base-ui/react/menu";
+import { CaretRight, Check } from "@phosphor-icons/react";
+import { cn } from "@ui/lib/utils";
+import type * as React from "react";
+
+const MenuCreateHandle = MenuPrimitive.createHandle;
+
+const Menu = MenuPrimitive.Root;
+
+const MenuPortal = MenuPrimitive.Portal;
+
+function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
+	return <MenuPrimitive.Trigger data-slot="menu-trigger" {...props} />;
+}
+
+function MenuPopup({
+	children,
+	className,
+	sideOffset = 4,
+	align = "center",
+	alignOffset,
+	side = "bottom",
+	...props
+}: MenuPrimitive.Popup.Props & {
+	align?: MenuPrimitive.Positioner.Props["align"];
+	sideOffset?: MenuPrimitive.Positioner.Props["sideOffset"];
+	alignOffset?: MenuPrimitive.Positioner.Props["alignOffset"];
+	side?: MenuPrimitive.Positioner.Props["side"];
+}) {
+	return (
+		<MenuPrimitive.Portal>
+			<MenuPrimitive.Positioner
+				align={align}
+				alignOffset={alignOffset}
+				className="z-50"
+				data-slot="menu-positioner"
+				side={side}
+				sideOffset={sideOffset}
+			>
+				<MenuPrimitive.Popup
+					className={cn(
+						"relative flex not-[class*='w-']:min-w-32 origin-(--transform-origin) rounded-lg bg-popover inset-ring-1 inset-ring-foreground/8 outline-none focus:outline-none",
+						className,
+					)}
+					data-slot="menu-popup"
+					{...props}
+				>
+					<div className="max-h-(--available-height) w-full overflow-y-auto p-1">
+						{children}
+					</div>
+				</MenuPrimitive.Popup>
+			</MenuPrimitive.Positioner>
+		</MenuPrimitive.Portal>
+	);
+}
+
+function MenuGroup(props: MenuPrimitive.Group.Props) {
+	return <MenuPrimitive.Group data-slot="menu-group" {...props} />;
+}
+
+function MenuItem({
+	className,
+	inset,
+	variant = "default",
+	...props
+}: MenuPrimitive.Item.Props & {
+	inset?: boolean;
+	variant?: "default" | "destructive";
+}) {
+	return (
+		<MenuPrimitive.Item
+			className={cn(
+				"flex min-h-8 cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1 text-base text-foreground outline-none data-disabled:pointer-events-none data-highlighted:bg-primary/8 data-inset:ps-8 data-[variant=destructive]:text-destructive-foreground data-disabled:opacity-64 sm:min-h-7 sm:text-sm [&>svg:not([class*='opacity-'])]:opacity-80 [&>svg:not([class*='size-'])]:size-4.5 sm:[&>svg:not([class*='size-'])]:size-4 [&>svg]:pointer-events-none [&>svg]:-mx-0.5 [&>svg]:shrink-0",
+				className,
+			)}
+			data-inset={inset}
+			data-slot="menu-item"
+			data-variant={variant}
+			{...props}
+		/>
+	);
+}
+
+function MenuCheckboxItem({
+	className,
+	children,
+	checked,
+	variant = "default",
+	...props
+}: MenuPrimitive.CheckboxItem.Props & {
+	variant?: "default" | "switch";
+}) {
+	return (
+		<MenuPrimitive.CheckboxItem
+			checked={checked}
+			className={cn(
+				"grid min-h-8 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer items-center gap-2 rounded-md py-1 ps-2 text-base text-foreground outline-none data-disabled:pointer-events-none data-highlighted:bg-primary/8 data-disabled:opacity-64 sm:min-h-7 sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+				variant === "switch"
+					? "grid-cols-[1fr_auto] gap-4 pe-1.5"
+					: "grid-cols-[1rem_1fr] pe-4",
+				className,
+			)}
+			data-slot="menu-checkbox-item"
+			{...props}
+		>
+			{variant === "switch" ? (
+				<>
+					<span className="col-start-1">{children}</span>
+					<MenuPrimitive.CheckboxItemIndicator
+						className="inline-flex h-[calc(var(--thumb-size)+2px)] w-[calc(var(--thumb-size)*2-2px)] shrink-0 items-center rounded-full p-px outline-none transition-[background-color,box-shadow] duration-200 [--thumb-size:--spacing(4)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background data-checked:bg-primary data-unchecked:bg-input data-disabled:opacity-64 sm:[--thumb-size:--spacing(3)]"
+						keepMounted
+					>
+						<span className="pointer-events-none block aspect-square h-full in-[[data-slot=menu-checkbox-item][data-checked]]:origin-[var(--thumb-size)_50%] origin-left in-[[data-slot=menu-checkbox-item][data-checked]]:translate-x-[calc(var(--thumb-size)-4px)] in-[[data-slot=menu-checkbox-item]:active]:not-data-disabled:scale-x-110 in-[[data-slot=menu-checkbox-item]:active]:rounded-[var(--thumb-size)/calc(var(--thumb-size)*1.10)] rounded-(--thumb-size) bg-background will-change-transform [transition:translate_.15s,border-radius_.15s,scale_.1s_.1s,transform-origin_.15s]" />
+					</MenuPrimitive.CheckboxItemIndicator>
+				</>
+			) : (
+				<>
+					<MenuPrimitive.CheckboxItemIndicator className="col-start-1 text-primary">
+						<Check weight="bold" />
+					</MenuPrimitive.CheckboxItemIndicator>
+					<span className="col-start-2">{children}</span>
+				</>
+			)}
+		</MenuPrimitive.CheckboxItem>
+	);
+}
+
+function MenuRadioGroup(props: MenuPrimitive.RadioGroup.Props) {
+	return <MenuPrimitive.RadioGroup data-slot="menu-radio-group" {...props} />;
+}
+
+function MenuRadioItem({
+	className,
+	children,
+	...props
+}: MenuPrimitive.RadioItem.Props) {
+	return (
+		<MenuPrimitive.RadioItem
+			className={cn(
+				"group/menu-radio-item flex min-h-8 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer items-center gap-2 rounded-md py-1 ps-2 pe-4 text-base text-foreground outline-none data-disabled:pointer-events-none data-highlighted:bg-primary/8 data-disabled:opacity-64 aria-checked:bg-primary/10 aria-checked:text-primary aria-checked:**:text-primary aria-checked:data-highlighted:bg-primary/10 aria-checked:data-highlighted:text-primary aria-checked:data-highlighted:**:text-primary sm:min-h-7 sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+				className,
+			)}
+			data-slot="menu-radio-item"
+			{...props}
+		>
+			{children}
+		</MenuPrimitive.RadioItem>
+	);
+}
+
+function MenuGroupLabel({
+	className,
+	inset,
+	...props
+}: MenuPrimitive.GroupLabel.Props & {
+	inset?: boolean;
+}) {
+	return (
+		<MenuPrimitive.GroupLabel
+			className={cn(
+				"px-2 py-1.5 font-medium text-muted-foreground text-xs data-inset:ps-9 sm:data-inset:ps-8",
+				className,
+			)}
+			data-inset={inset}
+			data-slot="menu-label"
+			{...props}
+		/>
+	);
+}
+
+function MenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
+	return (
+		<MenuPrimitive.Separator
+			className={cn("mx-2 my-1 h-px bg-border", className)}
+			data-slot="menu-separator"
+			{...props}
+		/>
+	);
+}
+
+function MenuShortcut({ className, ...props }: React.ComponentProps<"kbd">) {
+	return (
+		<kbd
+			className={cn(
+				"ms-auto font-medium font-sans text-muted-foreground/72 text-xs tracking-widest",
+				className,
+			)}
+			data-slot="menu-shortcut"
+			{...props}
+		/>
+	);
+}
+
+function MenuSub(props: MenuPrimitive.SubmenuRoot.Props) {
+	return <MenuPrimitive.SubmenuRoot data-slot="menu-sub" {...props} />;
+}
+
+function MenuSubTrigger({
+	className,
+	inset,
+	children,
+	...props
+}: MenuPrimitive.SubmenuTrigger.Props & {
+	inset?: boolean;
+}) {
+	return (
+		<MenuPrimitive.SubmenuTrigger
+			className={cn(
+				"flex min-h-8 items-center gap-2 rounded-md px-2 py-1 text-base text-foreground outline-none data-disabled:pointer-events-none data-highlighted:bg-primary/8 data-popup-open:bg-primary/8 data-inset:ps-8 data-disabled:opacity-64 sm:min-h-7 sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none",
+				className,
+			)}
+			data-inset={inset}
+			data-slot="menu-sub-trigger"
+			{...props}
+		>
+			{children}
+			<CaretRight className="ms-auto -me-0.5 opacity-80" />
+		</MenuPrimitive.SubmenuTrigger>
+	);
+}
+
+function MenuSubPopup({
+	className,
+	sideOffset = 0,
+	alignOffset,
+	align = "start",
+	...props
+}: MenuPrimitive.Popup.Props & {
+	align?: MenuPrimitive.Positioner.Props["align"];
+	sideOffset?: MenuPrimitive.Positioner.Props["sideOffset"];
+	alignOffset?: MenuPrimitive.Positioner.Props["alignOffset"];
+}) {
+	const defaultAlignOffset = align !== "center" ? -5 : undefined;
+
+	return (
+		<MenuPopup
+			align={align}
+			alignOffset={alignOffset ?? defaultAlignOffset}
+			className={className}
+			data-slot="menu-sub-content"
+			side="inline-end"
+			sideOffset={sideOffset}
+			{...props}
+		/>
+	);
+}
+
+export {
+	MenuCreateHandle,
+	MenuCreateHandle as DropdownMenuCreateHandle,
+	Menu,
+	Menu as DropdownMenu,
+	MenuPortal,
+	MenuPortal as DropdownMenuPortal,
+	MenuTrigger,
+	MenuTrigger as DropdownMenuTrigger,
+	MenuPopup,
+	MenuPopup as DropdownMenuContent,
+	MenuGroup,
+	MenuGroup as DropdownMenuGroup,
+	MenuItem,
+	MenuItem as DropdownMenuItem,
+	MenuCheckboxItem,
+	MenuCheckboxItem as DropdownMenuCheckboxItem,
+	MenuRadioGroup,
+	MenuRadioGroup as DropdownMenuRadioGroup,
+	MenuRadioItem,
+	MenuRadioItem as DropdownMenuRadioItem,
+	MenuGroupLabel,
+	MenuGroupLabel as DropdownMenuLabel,
+	MenuSeparator,
+	MenuSeparator as DropdownMenuSeparator,
+	MenuShortcut,
+	MenuShortcut as DropdownMenuShortcut,
+	MenuSub,
+	MenuSub as DropdownMenuSub,
+	MenuSubTrigger,
+	MenuSubTrigger as DropdownMenuSubTrigger,
+	MenuSubPopup,
+	MenuSubPopup as DropdownMenuSubContent,
+};

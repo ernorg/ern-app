@@ -1,0 +1,12 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"git": {
+		"deploymentEnabled": {
+			"release-please--*": false
+		}
+	},
+	"installCommand": "cd ../.. && bun install",
+	"buildCommand": "bun run build",
+	"outputDirectory": "storybook-static",
+	"framework": null
+}

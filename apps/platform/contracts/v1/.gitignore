@@ -1,0 +1,18 @@
+# Compiler files
+cache/
+out/
+dependencies/
+
+# Ignores development broadcast logs
+!broadcast
+broadcast/*/31337/
+
+# Docs
+docs/
+
+# Dotenv file
+.env
+
+# Other
+snapshots/
+*.csv

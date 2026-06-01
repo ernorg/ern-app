@@ -1,0 +1,42 @@
+# frozen_string_literal: true
+
+# == Schema Information
+#
+# Table name: referrals
+# Database name: primary
+#
+#  id                    :bigint           not null, primary key
+#  expired_at            :datetime
+#  locked                :boolean          default(FALSE), not null
+#  referral_code         :string           not null
+#  created_at            :datetime         not null
+#  updated_at            :datetime         not null
+#  referred_by_wallet_id :integer
+#  wallet_id             :integer          not null
+#
+# Indexes
+#
+#  index_referrals_on_referral_code          (referral_code)
+#  index_referrals_on_referred_by_wallet_id  (referred_by_wallet_id)
+#  index_referrals_on_wallet_id              (wallet_id) UNIQUE
+#  index_referrals_on_wallet_id_locked       (wallet_id) UNIQUE WHERE (locked = true)
+#
+# Foreign Keys
+#
+#  fk_rails_...  (referred_by_wallet_id => wallets.id)
+#  fk_rails_...  (wallet_id => wallets.id)
+#
+referred_signup:
+  wallet: referred
+  referral_code: "ERN-REFER1"
+  referred_by_wallet: referrer
+
+referred_two_signup:
+  wallet: referred_two
+  referral_code: "ERN-REFER4"
+  referred_by_wallet: referrer_two
+
+no_referrer_signup:
+  wallet: no_referral
+  referral_code: "ERN-NOREFERRER"
+  referred_by_wallet: null

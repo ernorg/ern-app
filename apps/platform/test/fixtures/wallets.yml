@@ -1,0 +1,61 @@
+# frozen_string_literal: true
+
+# == Schema Information
+#
+# Table name: wallets
+# Database name: primary
+#
+#  id                    :bigint           not null, primary key
+#  address               :string           not null
+#  admin                 :boolean          default(FALSE), not null
+#  first_connected_at    :datetime
+#  last_connect_at       :datetime
+#  last_ip               :string
+#  locked_to_referral_at :datetime
+#  message               :string
+#  message_generated_at  :datetime
+#  referral_code         :string           not null
+#  created_at            :datetime         not null
+#  updated_at            :datetime         not null
+#  locked_to_referral_id :bigint
+#
+# Indexes
+#
+#  index_wallets_on_address                (address) UNIQUE
+#  index_wallets_on_locked_to_referral_id  (locked_to_referral_id)
+#  index_wallets_on_referral_code          (referral_code) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (locked_to_referral_id => referrals.id)
+#
+referrer:
+  address: "0x1111111111111111111111111111111111111111"
+  referral_code: "ERN-REFER1"
+  first_connected_at: <%= 1.day.ago %>
+  last_ip: "10.0.0.1"
+
+referred:
+  address: "0x2222222222222222222222222222222222222222"
+  referral_code: "ERN-REFER2"
+  locked_to_referral: referred_signup
+  locked_to_referral_at: <%= 1.day.ago %>
+
+referred_two:
+  address: "0x3333333333333333333333333333333333333333"
+  referral_code: "ERN-REFER3"
+  locked_to_referral: referred_two_signup
+  locked_to_referral_at: <%= 1.day.ago %>
+
+referrer_two:
+  address: "0x4444444444444444444444444444444444444444"
+  referral_code: "ERN-REFER4"
+
+no_referral:
+  address: "0x5555555555555555555555555555555555555555"
+  referral_code: "ERN-NOREF1"
+
+user:
+  address: "0x6666666666666666666666666666666666666666"
+  referral_code: "ERN-REFER6"
+  first_connected_at: <%= 1.day.ago %>

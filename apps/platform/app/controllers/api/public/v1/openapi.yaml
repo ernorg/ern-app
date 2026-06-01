@@ -1,0 +1,664 @@
+openapi: "3.0.3"
+info:
+  title: ERN Protocol Public API
+  version: "1.0.0"
+  description: |
+    ## What is Ern?
+
+    [Ern](https://ernprotocol.com) is a non-custodial DeFi protocol on Ethereum
+    that lets users deposit stablecoins (USDC or USDT) and **earn yield paid out
+    daily in Bitcoin (wBTC)**.
+
+    Deposited stablecoins are routed into battle-tested Decentralised Money
+    Markets — Aave v3, Spark, and others — to generate lending yield. That yield
+    is periodically harvested, converted to wBTC via an on-chain DCA, and
+    distributed to depositors. The original stablecoin principal remains fully
+    intact and can be withdrawn at any time — there are no lock-up periods.
+
+    **Key facts:**
+    - Self-custody — funds are held by audited, open-source smart contracts, never by the Ern team.
+    - Variable APY — derived from real-time supply/demand on the underlying lending markets, updated hourly.
+    - Fees — 10 % of generated yield; zero deposit fees; zero withdrawal fees (0.1 % only within 48 h of deposit).
+
+    Learn more in the [Ern docs](https://docs.ern.app).
+
+    ---
+
+    ## About this API
+
+    The Public API provides **read-only** access to live protocol data and
+    back-tested performance analytics. Use it to:
+
+    | Endpoint | Description |
+    |----------|-------------|
+    | `GET /protocol` | Protocol-level snapshot — TVL, fee structure, live supply APY, and a summary of every active vault. |
+    | `GET /vaults` | List all active vaults with their current on-chain state. |
+    | `GET /vaults/{slug}` | Full vault detail including provider allocation history and trailing back-tested APY across 1–10 year windows. |
+    | `GET /vaults/{slug}/growth_curve` | DCA growth simulation — cumulative portfolio values (yearly or monthly) for a given lookback period and initial deposit. |
+
+    All responses are JSON. Base URL paths are relative to the server URL shown
+    above.
+
+    ---
+
+    ## Authentication
+
+    None required. Every endpoint is public and unauthenticated.
+
+    ---
+
+    ## Rate limits
+
+    Requests are throttled **per IP address**:
+
+    | Window | Limit |
+    |--------|-------|
+    | Per minute | 60 |
+    | Per hour | 500 |
+    | Per day | 5 000 |
+
+    When a limit is exceeded the API responds with `429 Too Many Requests` and a
+    `Retry-After` header indicating seconds until the window resets.
+
+    Need higher limits? Reach out via the help button on [ern.app](https://ern.app).
+
+    ---
+
+    ## Errors
+
+    All error responses return a JSON body with an `error` field:
+
+    ```json
+    { "error": "Not found" }
+    ```
+
+    | Status | Meaning |
+    |--------|---------|
+    | `400` | Bad request — invalid or missing parameters |
+    | `404` | Resource not found |
+    | `422` | Unprocessable — request understood but could not be fulfilled (e.g. insufficient historical data for the requested simulation) |
+    | `429` | Rate limit exceeded |
+
+    ---
+
+    ## MCP Server (AI Integration)
+
+    The ERN Protocol also exposes a [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server so AI assistants can query live protocol data directly.
+
+    **Server URL:** `https://use.ern.app/mcp/sse`
+
+    ### Available tools
+
+    | Tool | Description | Arguments |
+    |------|-------------|-----------|
+    | `get_protocol_overview` | Protocol-level snapshot — TVL, vaults, fees, live Aave supply APY, and vault breakdown. | _none_ |
+    | `get_vaults` | List all active vaults with addresses, TVL, underlying/counterparty assets, and provider allocations. | _none_ |
+    | `get_vault_details` | Full vault detail including allocation history and trailing back-tested APY (1 / 5 / 10 year windows). | **vault** _(required, string)_ — vault slug, e.g. `v1-ern-usdc`. **lookback_years** _(optional, integer)_ — filter to a specific window. |
+    | `get_growth_curve` | DCA growth simulation scaled to an initial deposit (yearly or monthly). | **vault** _(required, string)_, **lookback_years** _(optional, integer, 1–10, default 5)_, **initial_deposit** _(optional, float, default 10 000)_, **reference_date** _(optional, string, YYYY-MM-DD)_, **granularity** _(optional, string, "year" or "month", default "year")_ |
+
+    ### One-click install
+
+    - **Cursor** — <a href="cursor://anysphere.cursor-deeplink/mcp/install?name=ern-protocol&config=eyJ1cmwiOiJodHRwczovL3VzZS5lcm4uYXBwL21jcC9zc2UifQ==">Install in Cursor</a>
+    - **VS Code** — <a href="vscode://vscode.dev/redirect/mcp/install?name=ern-protocol&config=eyJ1cmwiOiJodHRwczovL3VzZS5lcm4uYXBwL21jcC9zc2UifQ==">Install in VS Code</a>
+    - **VS Code Insiders** — <a href="https://insiders.vscode.dev/redirect/mcp/install?name=ern-protocol&config=eyJ1cmwiOiJodHRwczovL3VzZS5lcm4uYXBwL21jcC9zc2UifQ==">Install in VS Code Insiders</a>
+
+    ### Manual setup
+
+    **Cursor** — Open *Settings → MCP → Add new global MCP server* and paste:
+
+    ```json
+    {
+      "mcpServers": {
+        "ern-protocol": {
+          "url": "https://use.ern.app/mcp/sse"
+        }
+      }
+    }
+    ```
+
+    **VS Code** — Run *MCP: Open User Configuration* or add to `.vscode/mcp.json`:
+
+    ```json
+    {
+      "servers": {
+        "ern-protocol": {
+          "url": "https://use.ern.app/mcp/sse"
+        }
+      }
+    }
+    ```
+
+    **Claude Desktop** — Open *Settings → Developer → Edit Config* (or edit `~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, `%APPDATA%\Claude\claude_desktop_config.json` on Windows):
+
+    ```json
+    {
+      "mcpServers": {
+        "ern-protocol": {
+          "url": "https://use.ern.app/mcp/sse"
+        }
+      }
+    }
+    ```
+
+    **Windsurf** — Click the hammer icon in the Cascade chat → *Configure* (or edit `~/.codeium/windsurf/mcp_config.json`):
+
+    ```json
+    {
+      "mcpServers": {
+        "ern-protocol": {
+          "serverUrl": "https://use.ern.app/mcp/sse"
+        }
+      }
+    }
+    ```
+
+    **Claude Code** — Run in your terminal:
+
+    ```bash
+    claude mcp add ern-protocol https://use.ern.app/mcp/sse
+    ```
+
+    After adding the server, restart your app. The MCP tools will be available immediately.
+
+    MCP requests are rate-limited to **30 req/min** and **300 req/hour** per IP. Need higher limits? Reach out via the help button on [ern.app](https://ern.app).
+  contact:
+    name: Ern
+    url: https://ernprotocol.com
+    email: dev@ernprotocol.com
+
+servers:
+  - url: https://use.ern.app/api/public/v1
+    description: Production
+  - url: https://next.ern.app/api/public/v1
+    description: Staging
+  - url: http://localhost:3000/api/public/v1
+    description: Local development
+
+paths:
+  /protocol:
+    get:
+      operationId: getProtocol
+      summary: Protocol overview
+      description: |
+        Returns a high-level snapshot of the entire Ern protocol: aggregate TVL
+        across all vaults, the current fee structure (10 % of yield), live supply
+        APY rates sourced from the underlying lending markets, and a compact
+        summary of every active vault.
+
+        This is the best starting point for integrations that need a single call
+        to understand the current state of the protocol.
+      tags: [Protocol]
+      responses:
+        "200":
+          description: Protocol overview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [protocol]
+                properties:
+                  protocol:
+                    $ref: "#/components/schemas/ProtocolOverview"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /vaults:
+    get:
+      operationId: listVaults
+      summary: List vaults
+      description: |
+        Returns every active vault in the protocol. Each vault accepts deposits
+        in a specific stablecoin (USDC or USDT), earns yield through one or more
+        DeFi lending providers, and pays out returns in wBTC.
+
+        The response includes the on-chain contract address, current TVL, token
+        decimals, and the active provider allocation weights.
+      tags: [Vaults]
+      responses:
+        "200":
+          description: Array of active vaults
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Vault"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /vaults/{slug}:
+    get:
+      operationId: getVault
+      summary: Vault details
+      description: |
+        Returns the full detail view for a single vault, identified by its slug
+        (e.g. `v1-ern-usdc`).
+
+        In addition to the fields returned by the list endpoint, this includes:
+
+        - **Allocation history** — a chronological record of every change to the
+          vault's yield-provider weights (e.g. 100 % Aave → 70 % Aave / 30 % Spark).
+        - **Trailing APY** — back-tested annualised returns for 1 through 10 year
+          lookback windows, computed from historical lending rates and BTC prices.
+          These figures show what a depositor *would have earned* had the vault
+          existed over each period.
+      tags: [Vaults]
+      parameters:
+        - $ref: "#/components/parameters/VaultSlug"
+      responses:
+        "200":
+          description: Vault with allocation history and trailing APY
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VaultDetailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /vaults/{slug}/growth_curve:
+    get:
+      operationId: getGrowthCurve
+      summary: DCA growth curve
+      description: |
+        Simulates what would have happened to a deposit in this vault over time.
+
+        The simulation takes an `initial_deposit` (USD), looks back
+        `lookback_years` from `reference_date` (default: today), and replays
+        the vault's DCA strategy using historical lending rates and real BTC
+        prices. It returns data points at the chosen `granularity` (yearly or
+        monthly) showing:
+
+        - **Portfolio value** — total value in USD (principal + accumulated wBTC
+          valued at the reference date's BTC price).
+        - **Cumulative return %** — how much the portfolio has grown.
+        - **Counterparty accumulated** — total wBTC acquired through DCA.
+        - **Average purchase price** — the DCA'd average cost basis for BTC.
+
+        When `granularity=year` (default), each data point has a `year` field
+        (integer). When `granularity=month`, each data point has a `month`
+        field (string, `YYYY-MM`).
+
+        Use this to power growth charts, compare vaults, or back-test different
+        deposit scenarios.
+      tags: [Vaults]
+      parameters:
+        - $ref: "#/components/parameters/VaultSlug"
+        - name: lookback_years
+          in: query
+          required: false
+          description: |
+            How many years to simulate. The simulation starts `lookback_years`
+            before `reference_date` and runs forward to that date.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+            default: 5
+        - name: initial_deposit
+          in: query
+          required: false
+          description: |
+            The hypothetical stablecoin deposit in USD. The simulation scales
+            all output values proportionally to this amount.
+          schema:
+            type: number
+            format: double
+            default: 10000
+        - name: reference_date
+          in: query
+          required: false
+          description: |
+            The end date of the simulation (`YYYY-MM-DD`). BTC is valued at
+            this date's market price. Defaults to today.
+          schema:
+            type: string
+            format: date
+        - name: granularity
+          in: query
+          required: false
+          description: |
+            Resolution of the returned data points. `year` returns one point
+            per calendar year; `month` returns one point per calendar month.
+          schema:
+            type: string
+            enum: [year, month]
+            default: year
+      responses:
+        "200":
+          description: Growth curve simulation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrowthCurve"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+components:
+  parameters:
+    VaultSlug:
+      name: slug
+      in: path
+      required: true
+      description: Unique vault slug (e.g. `v1-ern-usdc`).
+      schema:
+        type: string
+
+  responses:
+    BadRequest:
+      description: Invalid request parameters
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    UnprocessableEntity:
+      description: Request understood but could not be processed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    TooManyRequests:
+      description: Rate limit exceeded
+      headers:
+        Retry-After:
+          description: Seconds until the rate limit resets
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: Not found
+        retry_after:
+          type: string
+          description: Present only on 429 responses.
+          example: "42"
+
+    Vault:
+      type: object
+      properties:
+        slug:
+          type: string
+          example: v1-ern-usdc
+        name:
+          type: string
+          example: ERN USDC
+        address:
+          type: string
+          nullable: true
+          description: On-chain contract address (checksummed, lowercase). Null when the address env var is not configured.
+          example: "0xabc...def"
+        version:
+          type: integer
+          description: Contract version (1 or 2).
+          example: 1
+        underlying_asset:
+          type: string
+          enum: [USDC, USDT]
+          example: USDC
+        counterparty_asset:
+          type: string
+          example: BTC
+        provider_allocations:
+          type: array
+          description: Current yield-provider allocation weights.
+          items:
+            $ref: "#/components/schemas/ProviderAllocation"
+        total_assets:
+          type: string
+          description: Raw total assets in the vault (smallest unit).
+          example: "1500000000"
+        total_assets_usd:
+          type: integer
+          description: Total assets expressed as an integer USD value.
+          example: 1500000000
+        decimals:
+          type: integer
+          example: 6
+        active:
+          type: boolean
+          example: true
+        current_apy:
+          type: number
+          format: double
+          nullable: true
+          description: Current APY as a percentage.
+          example: 2.5
+        apy_7_days:
+          type: number
+          format: double
+          nullable: true
+          description: 7-day trailing APY as a percentage.
+          example: 2.3
+        apy_90_days:
+          type: number
+          format: double
+          nullable: true
+          description: 90-day trailing APY as a percentage.
+          example: 2.8
+
+    VaultDetailed:
+      allOf:
+        - $ref: "#/components/schemas/Vault"
+        - type: object
+          properties:
+            allocation_history:
+              type: array
+              description: Chronological history of provider allocation changes.
+              items:
+                $ref: "#/components/schemas/ProviderAllocationSnapshot"
+            trailing_apy:
+              type: array
+              description: Back-tested trailing APY for 1–10 year windows.
+              items:
+                $ref: "#/components/schemas/TrailingApyWindow"
+
+    ProviderAllocation:
+      type: object
+      properties:
+        provider:
+          type: string
+          description: Canonical slug for yield math (matches backend provider classes).
+          example: aave
+        provider_label:
+          type: string
+          description: On-chain `IProvider.name()` or address fallback when present (for display).
+          example: Ern Provider - AaveV3
+        weight_bps:
+          type: integer
+          description: Weight in basis points (10 000 = 100%).
+          example: 10000
+
+    ProviderAllocationSnapshot:
+      type: object
+      properties:
+        allocations:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProviderAllocation"
+        source:
+          type: string
+          description: How the snapshot was created (e.g. `manual`, `migration`).
+          example: manual
+        effective_from:
+          type: string
+          format: date-time
+          description: ISO 8601 timestamp from which this allocation applies.
+
+    TrailingApyWindow:
+      type: object
+      properties:
+        lookback_years:
+          type: integer
+          example: 5
+        annualized_apy:
+          type: number
+          format: double
+          description: Annualized APY percentage.
+          example: 12.34
+        total_return_pct:
+          type: number
+          format: double
+          description: Total return percentage over the lookback period.
+          example: 78.9
+        counterparty_accumulated:
+          type: number
+          format: double
+          nullable: true
+          description: Accumulated counterparty asset (e.g. BTC) units.
+          example: 0.123456
+        counterparty_exit_price:
+          type: number
+          format: double
+          nullable: true
+          description: Counterparty asset price at the reference date.
+          example: 67500.00
+        avg_yield_rate:
+          type: number
+          format: double
+          nullable: true
+          description: Average annualised yield rate used in the simulation.
+          example: 0.045
+        fee_rate_bps:
+          type: integer
+          nullable: true
+          description: Protocol fee rate in basis points applied during the simulation.
+          example: 1000
+
+    ProtocolOverview:
+      type: object
+      properties:
+        name:
+          type: string
+          example: ERN Protocol
+        strategy:
+          type: string
+          example: Principal Protected Long Term DCA
+        total_tvl_usd:
+          type: integer
+          description: Aggregate TVL across all active vaults (USD).
+          example: 3000000000
+        vaults_count:
+          type: integer
+          example: 2
+        fee_structure:
+          type: object
+          properties:
+            harvest_fee_pct:
+              type: integer
+              description: Protocol fee percentage taken from yield before DCA.
+              example: 10
+            description:
+              type: string
+              example: "10% of yield is taken as protocol fee before DCA"
+        current_apy:
+          type: object
+          nullable: true
+          description: Current live supply APY rates. Null if unavailable.
+          properties:
+            rates:
+              type: object
+              description: Key-value map of asset to APY data.
+            last_updated:
+              type: string
+              format: date-time
+        vaults:
+          type: array
+          items:
+            $ref: "#/components/schemas/Vault"
+
+    GrowthCurve:
+      type: object
+      properties:
+        vault:
+          type: object
+          properties:
+            slug:
+              type: string
+            name:
+              type: string
+        lookback_years:
+          type: integer
+          example: 5
+        granularity:
+          type: string
+          enum: [year, month]
+          description: Resolution of the data points in `cumulative_growth`.
+          example: year
+        initial_deposit:
+          type: number
+          format: double
+          example: 10000.0
+        reference_date:
+          type: string
+          format: date
+          example: "2026-03-12"
+        exit_price:
+          type: number
+          format: double
+          description: Counterparty asset price at the reference date.
+          example: 67500.00
+        cumulative_growth:
+          type: array
+          description: |
+            Data points at the requested granularity. Each point contains
+            either a `year` (integer) or `month` (string, `YYYY-MM`) field
+            depending on the `granularity` parameter.
+          items:
+            $ref: "#/components/schemas/GrowthPoint"
+
+    GrowthPoint:
+      type: object
+      description: |
+        A single data point in the growth curve. Contains `year` when
+        `granularity=year`, or `month` when `granularity=month`.
+      properties:
+        year:
+          type: integer
+          description: Calendar year (present when `granularity=year`).
+          example: 2023
+        month:
+          type: string
+          description: Calendar month as `YYYY-MM` (present when `granularity=month`).
+          example: "2023-07"
+        portfolio_value:
+          type: number
+          format: double
+          description: Portfolio value in USD at this period boundary.
+          example: 13456.78
+        return_pct:
+          type: number
+          format: double
+          description: Cumulative return percentage at this period.
+          example: 34.57
+        counterparty_accumulated:
+          type: number
+          format: double
+          description: Total counterparty asset accumulated via DCA.
+          example: 0.154321
+        avg_counterparty_price:
+          type: number
+          format: double
+          description: Average purchase price of the counterparty asset.
+          example: 42350.00

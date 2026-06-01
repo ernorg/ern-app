@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+#
+# Usage:
+#   bin/create-agent-worktree <name> [source-ref]
+#
+# Creates a detached worktree for agent tooling inside .worktrees/ and bootstraps
+# it with the shared worktree setup.
+#
+set -euo pipefail
+
+if [ $# -lt 1 ] || [ $# -gt 2 ]; then
+  echo "Usage: bin/create-agent-worktree <name> [source-ref]"
+  exit 1
+fi
+
+NAME="$1"
+SOURCE_REF="${2:-HEAD}"
+
+MAIN_WORKTREE="$(cd "$(git rev-parse --git-common-dir)/.." && pwd -P)"
+if ! git check-ref-format --branch "$NAME" >/dev/null 2>&1; then
+  echo "Invalid worktree name: $NAME" >&2
+  exit 1
+fi
+
+WORKTREE_PATH="$MAIN_WORKTREE/.worktrees/$NAME"
+
+if [ -d "$WORKTREE_PATH" ]; then
+  echo "Worktree already exists at $WORKTREE_PATH" >&2
+else
+  mkdir -p "$(dirname "$WORKTREE_PATH")"
+  git worktree add --detach "$WORKTREE_PATH" "$SOURCE_REF" >&2
+fi
+
+"$MAIN_WORKTREE/bin/bootstrap-worktree" "$MAIN_WORKTREE" "$WORKTREE_PATH" >&2
+printf '%s\n' "$WORKTREE_PATH"

@@ -1,0 +1,8 @@
+# Robots.txt for Ern App
+# https://use.ern.app
+
+User-agent: *
+Allow: /
+
+# Sitemap hosted on marketing site
+Sitemap: https://ern.app/sitemap.xml

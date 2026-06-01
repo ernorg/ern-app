@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+#
+# Usage:
+#   bin/bootstrap-worktree <main-worktree-path> <worktree-path>
+#
+# Bootstraps a worktree by copying env files, trusting mise, configuring
+# doppler, and installing JS dependencies. Called by bin/worktree and the
+# agent-specific worktree scripts (bin/claude-worktree, bin/cursor-worktree).
+#
+set -euo pipefail
+
+if [ $# -ne 2 ]; then
+  echo "Usage: bin/bootstrap-worktree <main-worktree-path> <worktree-path>"
+  exit 1
+fi
+
+MAIN_WORKTREE="$1"
+WORKTREE_PATH="$2"
+BOOTSTRAP_STATE_DIR="$WORKTREE_PATH/.worktree-state"
+BUN_LOCK_HASH_FILE="$BOOTSTRAP_STATE_DIR/bun.lock.hash"
+PLATFORM_DIR="$WORKTREE_PATH/apps/platform"
+PLATFORM_LOCK_HASH_FILE="$BOOTSTRAP_STATE_DIR/apps.platform.Gemfile.lock.hash"
+
+mkdir -p "$BOOTSTRAP_STATE_DIR"
+
+# --- 1. Copy per-app .env.local files ---
+copied_count=0
+
+for app_dir in "$MAIN_WORKTREE"/apps/*; do
+  [ -d "$app_dir" ] || continue
+  app_name="$(basename "$app_dir")"
+  target_dir="$WORKTREE_PATH/apps/$app_name"
+
+  if [ -f "$app_dir/.env.local" ]; then
+    if [ -f "$target_dir/.env.local" ]; then
+      echo "Skipped apps/$app_name/.env.local (already exists)"
+    else
+      mkdir -p "$target_dir"
+      cp "$app_dir/.env.local" "$target_dir/.env.local"
+      echo "Copied apps/$app_name/.env.local"
+      copied_count=$((copied_count + 1))
+    fi
+  fi
+done
+
+if [ "$copied_count" -eq 0 ]; then
+  echo "No env files copied (none found or all already existed)"
+else
+  echo "Copied $copied_count env file(s)"
+fi
+
+# --- 2. Trust mise config so tool versions are picked up automatically ---
+if command -v mise >/dev/null 2>&1 && [ -f "$WORKTREE_PATH/.mise.toml" ]; then
+  if mise trust "$WORKTREE_PATH/.mise.toml"; then
+    echo "Trusted .mise.toml"
+  else
+    echo "Warning: failed to trust $WORKTREE_PATH/.mise.toml" >&2
+  fi
+fi
+
+# --- 3. Configure Doppler for all apps with doppler.yaml ---
+if command -v doppler >/dev/null 2>&1; then
+  for app_dir in "$WORKTREE_PATH"/apps/*; do
+    [ -d "$app_dir" ] || continue
+    app_name="$(basename "$app_dir")"
+
+    if [ -f "$app_dir/doppler.yaml" ]; then
+      project="$(awk '/project:/ { gsub(/["'"'"']/, "", $2); print $2 }' "$app_dir/doppler.yaml")"
+      config="$(awk '/config:/ { gsub(/["'"'"']/, "", $2); print $2 }' "$app_dir/doppler.yaml")"
+      if [ -z "$project" ] || [ -z "$config" ]; then
+        echo "Warning: could not parse project/config from apps/$app_name/doppler.yaml" >&2
+        continue
+      fi
+
+      current_project="$(doppler configure get project --plain --scope "$app_dir" 2>/dev/null || true)"
+      current_config="$(doppler configure get config --plain --scope "$app_dir" 2>/dev/null || true)"
+
+      if [ "$current_project" = "$project" ] && [ "$current_config" = "$config" ]; then
+        echo "Skipped doppler setup for apps/$app_name (already configured)"
+      else
+        echo "Setting up doppler for apps/$app_name..."
+        if (cd "$app_dir" && doppler setup --no-interactive); then
+          echo "Doppler configured for apps/$app_name"
+        else
+          echo "Warning: doppler setup failed for apps/$app_name" >&2
+        fi
+      fi
+    fi
+  done
+else
+  echo "Skipped doppler setup (doppler CLI not found)"
+fi
+
+# --- 4. Install JS dependencies (skip if lockfile unchanged) ---
+bun_lock_hash=""
+saved_bun_lock_hash=""
+
+if [ -f "$WORKTREE_PATH/bun.lock" ]; then
+  bun_lock_hash="$(shasum -a 256 "$WORKTREE_PATH/bun.lock" | awk '{print $1}')"
+fi
+
+if [ -f "$BUN_LOCK_HASH_FILE" ]; then
+  saved_bun_lock_hash="$(cat "$BUN_LOCK_HASH_FILE")"
+fi
+
+should_install_bun=false
+
+if [ ! -d "$WORKTREE_PATH/node_modules" ]; then
+  should_install_bun=true
+elif [ -n "$bun_lock_hash" ] && [ "$bun_lock_hash" != "$saved_bun_lock_hash" ]; then
+  should_install_bun=true
+fi
+
+if [ "$should_install_bun" = true ]; then
+  echo ""
+  echo "Installing dependencies..."
+  (
+    cd "$WORKTREE_PATH"
+    bun install
+  )
+
+  if [ -f "$WORKTREE_PATH/bun.lock" ]; then
+    shasum -a 256 "$WORKTREE_PATH/bun.lock" | awk '{print $1}' > "$BUN_LOCK_HASH_FILE"
+  else
+    : > "$BUN_LOCK_HASH_FILE"
+  fi
+fi
+
+run_platform_bundle() {
+  (
+    cd "$PLATFORM_DIR"
+
+    if [ -s "$HOME/.rvm/scripts/rvm" ]; then
+      set +u
+      . "$HOME/.rvm/scripts/rvm"
+      rvm use . >/dev/null 2>&1
+      set -u
+      "$@"
+    elif command -v mise >/dev/null 2>&1; then
+      mise exec -- "$@"
+    else
+      "$@"
+    fi
+  )
+}
+
+platform_lock_hash=""
+saved_platform_lock_hash=""
+
+if [ -f "$PLATFORM_DIR/Gemfile.lock" ]; then
+  platform_lock_hash="$(shasum -a 256 "$PLATFORM_DIR/Gemfile.lock" | awk '{print $1}')"
+fi
+
+if [ -f "$PLATFORM_LOCK_HASH_FILE" ]; then
+  saved_platform_lock_hash="$(cat "$PLATFORM_LOCK_HASH_FILE")"
+fi
+
+should_install_platform_bundle=false
+
+if [ -n "$platform_lock_hash" ]; then
+  if [ "$platform_lock_hash" != "$saved_platform_lock_hash" ]; then
+    should_install_platform_bundle=true
+  elif ! run_platform_bundle bundle check >/dev/null 2>&1; then
+    should_install_platform_bundle=true
+  fi
+fi
+
+if [ "$should_install_platform_bundle" = true ]; then
+  echo ""
+  echo "Installing platform bundle..."
+  run_platform_bundle bundle install
+  platform_lock_hash="$(shasum -a 256 "$PLATFORM_DIR/Gemfile.lock" | awk '{print $1}')"
+  printf '%s\n' "$platform_lock_hash" > "$PLATFORM_LOCK_HASH_FILE"
+fi

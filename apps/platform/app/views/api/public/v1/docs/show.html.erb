@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+  <head>
+    <title>ERN Protocol API</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      .light-mode {
+        --scalar-color-accent: #EC662C;
+        --scalar-background-accent: rgba(236, 102, 44, 0.08);
+      }
+      .dark-mode {
+        --scalar-color-accent: #F0845A;
+        --scalar-background-accent: rgba(240, 132, 90, 0.12);
+      }
+    </style>
+  </head>
+  <body>
+    <script id="api-reference" data-url="/api/public/v1/openapi"></script>
+    <script>
+      var configuration = {
+        hideClientButton: true,
+        mcp: {
+          name: 'ern-protocol',
+          url: '<%= @mcp_server_url %>'
+        },
+        favicon: '/favicon.ico',
+        metaData: {
+          title: 'ERN Protocol API',
+          description: 'Public API documentation for the ERN Protocol'
+        }
+      }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.47.0"></script>
+  </body>
+</html>

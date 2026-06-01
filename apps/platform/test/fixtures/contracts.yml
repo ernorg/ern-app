@@ -1,0 +1,113 @@
+# frozen_string_literal: true
+
+# == Schema Information
+#
+# Table name: contracts
+# Database name: primary
+#
+#  id                      :bigint           not null, primary key
+#  active                  :boolean          default(TRUE), not null
+#  address                 :string
+#  contract_version        :integer          default(1), not null
+#  counterparty_asset      :string           default("BTC"), not null
+#  decimals                :integer          default(6), not null
+#  deployment_progress     :jsonb
+#  deprecated              :boolean          default(FALSE), not null
+#  last_harvest_at         :datetime
+#  last_harvest_attempt_at :datetime
+#  last_indexed_block      :bigint           default(0), not null
+#  last_polled_at          :datetime
+#  name                    :string           not null
+#  protocol_fee_bps        :integer
+#  reward_duration         :integer
+#  slug                    :string
+#  start_block             :bigint           default(0), not null
+#  total_assets            :string
+#  underlying_asset        :string           not null
+#  created_at              :datetime         not null
+#  updated_at              :datetime         not null
+#
+# Indexes
+#
+#  index_contracts_on_active            (active)
+#  index_contracts_on_lower_address     (lower((address)::text)) UNIQUE WHERE (address IS NOT NULL)
+#  index_contracts_on_name              (name) UNIQUE
+#  index_contracts_on_slug              (slug) UNIQUE
+#  index_contracts_on_underlying_asset  (underlying_asset)
+#
+
+# Active contract with recent harvest (within default 6-hour interval)
+usdc_contract:
+  name: "ernUSDC"
+  address: "0x1111111111111111111111111111111111111111"
+  slug: "v1-ern-usdc"
+  underlying_asset: "USDC"
+  decimals: 6
+  active: true
+  start_block: 0
+  last_indexed_block: 1000
+  last_harvest_at: <%= 1.hour.ago.to_fs(:db) %>
+
+# Active contract with old harvest (exceeds 6-hour interval, eligible for harvest)
+usdt_contract:
+  name: "ernUSDT"
+  address: "0x3333333333333333333333333333333333333333"
+  slug: "v1-ern-usdt"
+  underlying_asset: "USDT"
+  decimals: 6
+  active: true
+  start_block: 0
+  last_indexed_block: 1000
+  last_harvest_at: <%= 12.hours.ago.to_fs(:db) %>
+
+# Inactive contract (should be skipped by dispatcher)
+inactive_contract:
+  name: "inactiveERN"
+  address: "0x5555555555555555555555555555555555555555"
+  slug: "v1-inactive-ern"
+  underlying_asset: "USDC"
+  decimals: 6
+  active: false
+  start_block: 0
+  last_indexed_block: 500
+  last_harvest_at: <%= 24.hours.ago.to_fs(:db) %>
+
+# New contract that has never been harvested (nil last_harvest_at)
+new_contract:
+  name: "newERN"
+  address: "0x7777777777777777777777777777777777777777"
+  slug: "v1-new-ern"
+  underlying_asset: "USDT"
+  decimals: 6
+  active: true
+  start_block: 100
+  last_indexed_block: 100
+  last_harvest_at: ~
+
+# V2 USDT contract (eligible for harvest)
+usdt_v2_contract:
+  name: "ernUSDTV2"
+  address: "0x9999999999999999999999999999999999999999"
+  slug: "v2-ern-usdt"
+  contract_version: 2
+  underlying_asset: "USDT"
+  counterparty_asset: "BTC"
+  decimals: 6
+  active: true
+  start_block: 0
+  last_indexed_block: 2000
+  last_harvest_at: <%= 12.hours.ago.to_fs(:db) %>
+
+# V2 USDC contract (recent harvest, within interval)
+usdc_v2_contract:
+  name: "ernUSDCV2"
+  address: "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab"
+  slug: "v2-ern-usdc"
+  contract_version: 2
+  underlying_asset: "USDC"
+  counterparty_asset: "BTC"
+  decimals: 6
+  active: true
+  start_block: 0
+  last_indexed_block: 2000
+  last_harvest_at: <%= 30.minutes.ago.to_fs(:db) %>

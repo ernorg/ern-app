@@ -1,6 +1,9 @@
-# Monorepo
+# Ern Monorepo
 
-Company monorepo with multiple apps under `apps/`.
+[Ern](https://ern.app) is a non-custodial DeFi protocol on Ethereum. Users deposit stablecoins (USDC, USDT); capital earns yield through lending markets such as Aave, and that yield is converted to Bitcoin (wBTC) for depositors on a regular schedule. Principal stays in self-custody and can be withdrawn without lockups.
+
+This repository holds Ern’s product code: the dapp and admin (`apps/platform`), marketing site, CMS, shared UI library, and supporting packages under `packages/`.
+
 
 ## Tech Stack
 
